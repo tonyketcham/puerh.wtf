@@ -309,7 +309,7 @@ export function parsePrefix(query: string): { scope: ScopeKind; rest: string } |
 // Items + groups
 // ---------------------------------------------------------------------------
 
-export type CommandId = "cms-enable" | "cms-disable" | "cms-working" | "cms-new" | "cms-edit" | "cms-session" | "brew" | "compare" | "random" | "clear" | "home" | IndexId
+export type CommandId = "cms-enable" | "cms-disable" | "cms-working" | "cms-new" | "cms-edit" | "cms-session" | "brew" | "brew-along" | "compare" | "random" | "clear" | "home" | IndexId
 
 /** The index pages a command opens (plan §2.3): the Explorer's views at full size. */
 export type IndexId = "origins" | "vendors" | "styles" | "cultivars" | "teaware" | "lexicon"
@@ -436,6 +436,12 @@ export function commandDefs(ctx: SearchContext): CommandDef[] {
 		},
 	]
 	if (ctx.sessionSlug) {
+		defs.push({
+			id: "brew-along",
+			label: "Brew along",
+			hint: "this tea's brew as a live timer",
+			aliases: "brew along timer gongfu table steep pour clock start 茶席 chaxi",
+		})
 		defs.push({
 			id: "compare",
 			label: "Compare with…",

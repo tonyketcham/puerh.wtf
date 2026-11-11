@@ -11,6 +11,7 @@ import {
 	Dices,
 	FunnelX,
 	GitCompareArrows,
+	Hourglass,
 	House,
 	Layers,
 	Mountain,
@@ -34,6 +35,7 @@ export const PILL_SPRING = { type: "spring", stiffness: 600, damping: 44, mass: 
 const COMMAND_ICON: Record<CommandId, typeof Timer> = {
 	"cms-enable": Store, "cms-disable": House, "cms-working": Layers, "cms-new": Coffee, "cms-edit": BookA, "cms-session": Timer,
 	brew: Timer,
+	"brew-along": Hourglass,
 	compare: GitCompareArrows,
 	random: Dices,
 	clear: FunnelX,

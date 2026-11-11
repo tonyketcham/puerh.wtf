@@ -26,6 +26,16 @@ export interface Ink {
 	font: string
 }
 
+/**
+ * Extra ink a caller lays into a frame, in the frame's own camera (see Renderer.at): `under`
+ * goes down before the vessel's lines, `over` after its labels. The brew table's liquor,
+ * dial and steam.
+ */
+export interface Layers {
+	under?: (ctx: CanvasRenderingContext2D) => void
+	over?: (ctx: CanvasRenderingContext2D) => void
+}
+
 /** pitch the view is fitted at, and the range a drag may take it through */
 export const DEFAULT_PITCH = 0.42
 /** the pose each drawing enters in: spout to the right, turned a little toward the eye */
@@ -80,6 +90,16 @@ export class Renderer {
 	/** screen px per model mm: the view's fitted scale, for a scale bar */
 	get pxPerMm() {
 		return this.scale
+	}
+
+	/** the stage in CSS px, and whether it has the label lanes down its sides */
+	get stage() {
+		return { w: this.w, h: this.h, lanes: this.lanes }
+	}
+
+	/** Where a model point lands on the stage for this view: [x, y, depth]. Valid inside a frame. */
+	at(p: Vec3, v: ViewState, lift = 0): [number, number, number] {
+		return this.project(p, v, lift)
 	}
 
 	setInk(ink: Ink) {
@@ -167,7 +187,7 @@ export class Renderer {
 	}
 
 	/** Inks one frame; returns true while labels are still easing into place. */
-	draw(v: ViewState, smooth = true): boolean {
+	draw(v: ViewState, smooth = true, layers?: Layers): boolean {
 		const m = this.model
 		const ctx = this.ctx
 		ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)
@@ -295,6 +315,11 @@ export class Renderer {
 		ctx.lineCap = "round"
 		ctx.lineJoin = "round"
 		const cream = (a: number) => `rgb(${this.ink.cream} / ${a})`
+		if (layers?.under) {
+			ctx.save()
+			layers.under(ctx)
+			ctx.restore()
+		}
 		this.centrelines(v, cream(0.22))
 		stroke(ctx, paths.wire, cream(0.16), 0.7)
 		stroke(ctx, paths.hidden, cream(0.12), 0.7, [2.5, 3])
@@ -302,6 +327,11 @@ export class Renderer {
 		stroke(ctx, paths.contour, this.ink.accent, 1.35)
 		this.decals(v, tol)
 		const settling = this.lanes ? this.callouts(v, cream, tol, smooth) : false
+		if (layers?.over) {
+			ctx.save()
+			layers.over(ctx)
+			ctx.restore()
+		}
 		ctx.globalAlpha = 1
 		return settling
 	}

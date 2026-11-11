@@ -45,6 +45,7 @@ import { pushRecent, readRecents, type RecentEntry } from "./recents"
 import { ResultRow } from "./ResultRow"
 import { Kbd } from "./parts"
 import { GaiwanIcon } from "@/lib/components/icons/TeaIcons"
+import { brewOpenAtom } from "@/lib/components/brew/state"
 
 export const SURFACE_LAYOUT_ID = "commandbar-surface"
 export const ICON_LAYOUT_ID = "commandbar-icon"
@@ -153,6 +154,7 @@ export default function Palette({
 	const [descriptor, setDescriptor] = useAtom(descriptorAtom)
 	const setCompareSlug = useSetAtom(compareSlugAtom)
 	const requestSteep = useSetAtom(requestSteepAtom)
+	const setBrewOpen = useSetAtom(brewOpenAtom)
 	const store = useStore()
 
 	const [{ mode, query }, setState] = useState(() =>
@@ -294,7 +296,10 @@ export default function Palette({
 			value = value.trimStart()
 			// "> brew yiwu" / "> compare with 2018" jump straight into the argument picker
 			const m = /^(brew|compare\s+with)\s+(.*)$/i.exec(value)
-			if (m) {
+			// ...unless it may yet spell "brew along", a command of its own on a session: the picker
+			// waits for the first letter that rules it out
+			const along = !!sessionSlug && /^brew\s+(?:a(?:l(?:o(?:n(?:g)?)?)?)?)?$/i.test(value)
+			if (m && !along) {
 				const command = m[1].toLowerCase().startsWith("brew") ? "brew" : "compare"
 				if (command === "brew" || sessionSlug) {
 					setQueryAndMode(m[2], { kind: "arg", command })
@@ -409,7 +414,10 @@ export default function Palette({
 						return
 					}
 					if (command.id === "random") rollRandom()
-					else if (command.id === "clear") {
+					else if (command.id === "brew-along") {
+						onClose()
+						setBrewOpen(true)
+					} else if (command.id === "clear") {
 						replaceFilters({ q: "", facets: EMPTY_FACETS })
 						setDescriptor(null)
 						onClose()
@@ -436,6 +444,7 @@ export default function Palette({
 			requestSteep,
 			requestAuthoring,
 			authoringPathname,
+			setBrewOpen,
 		]
 	)
 

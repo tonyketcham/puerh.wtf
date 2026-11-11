@@ -27,6 +27,7 @@ import {
 	arc,
 	bezier,
 	cavityVolume,
+	cavityWall,
 	extents,
 	lathe,
 	line,
@@ -116,6 +117,8 @@ function finish(
 		height: all.zMax - all.zMin,
 		dims: { diameter: body.radius * 2, height: all.zMax - all.zMin },
 		capacity: raw && ml ? raw * k ** 3 : null,
+		// every cavity here is spun about the origin (the cups have none)
+		cavity: cavity && brim != null ? { wall: cavityWall(cavity, brim, k), brim: brim * k, axis: [0, 0] } : null,
 	}
 }
 
