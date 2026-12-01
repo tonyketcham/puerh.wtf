@@ -1,7 +1,7 @@
 /**
  * Which drawing stands on the brew table for a session, and how full a steep fills it.
  *
- * Three of the log's vessels are drawn (teaware-drawing/vessels). A session brewed in one of them
+ * Five of the log's vessels are drawn (teaware-drawing/vessels). A session brewed in one of them
  * gets that drawing, painting and all. Any other vessel gets a stand-in of the nearest shape, with
  * its print stripped (a cat on somebody else's gaiwan would be a lie) and a caption that says so.
  */

@@ -13,6 +13,23 @@
  * | Thousand Lines     | side views (1988-wuyi_3, _4, _5), volume_ml 110             | squat ridged body, ridge count, short |
  * |                    |                                                             | spout, ear handle, ridged domed lid;  |
  * |                    |                                                             | scaled to 110 ml                      |
+ * | Jianshui Zitao     | Paradise Snapper session: three-quarter view, brim-full     | globe body, wide flat raw-clay rim,   |
+ * | Xishi              | (paradise-snapper-img_5657), from above (_5651), handle in  | stub spout rising to the rim's level, |
+ * |                    | profile (_5655); Milk Float Nomad session: lid seated       | ring handle; lid a dome carrying on   |
+ * |                    | (img_5609), lid upside down showing its flange, raw seat    | the body's curve, seated on the rim,  |
+ * |                    | and the knob's vent (img_5620), from above (img_5618);      | flange inside. The knob is seen only  |
+ * |                    | volume_ml 110                                               | by its vent from below: drawn as the  |
+ * |                    |                                                             | usual xishi bead. Foot unseen. Scaled |
+ * |                    |                                                             | to 110 ml                             |
+ * | Glazed             | from above, leaf in (img_5605, img_6788, diamond-peak-      | flared lip, pinched pouring beak, the |
+ * | Shiboridashi       | img_5757, _5760, img_5599), inside wall (img_5596,          | unglazed seat inside it, comb teeth   |
+ * |                    | img_5750), side views behind the cup (img_8093, img_8079,   | cut across the seat and running down  |
+ * |                    | diamond-peak-img_5755); the lid upside down on its knob     | the wall as flutes (≈ 22, counted on  |
+ * |                    | (diamond-peak-img_5755), its underside used as a leaf dish  | _5760 and img_5750), conical bowl     |
+ * |                    | (fur-peak-img_5667, img_8079), its vent (img_5605);         | with a soft shoulder line; thin       |
+ * |                    | volume_ml 120                                               | dished lid, squat ball knob, vent.    |
+ * |                    |                                                             | Foot unseen. Scaled to 120 ml to the  |
+ * |                    |                                                             | lid's seat                            |
  * | cups               | 2011 Xiaguan / 2020 Moon Bear session photos, 1988-wuyi_4   | proportions only; no volume logged    |
  * | CNNP 7542 cake     | three wrapper photos supplied with the request (a 2006      | the 八中 print (eight 中 threaded on a |
  * |                    | CNNP cake beside its unwrapped face, two wrapped cakes)     | double band, 茶 inside, a border ring) |
@@ -50,7 +67,14 @@ import {
 import { DEFAULT_PITCH as P, DEFAULT_YAW as Y } from "./render"
 import type { Shot } from "./sequence"
 
-export type DrawingId = "cat-gaiwan" | "hongni-shuiping" | "thousand-lines" | "cups" | "cnnp-7542"
+export type DrawingId =
+	| "cat-gaiwan"
+	| "hongni-shuiping"
+	| "thousand-lines"
+	| "jianshui-zitao-xishi"
+	| "glazed-shiboridashi"
+	| "cups"
+	| "cnnp-7542"
 
 export interface DrawingSpec {
 	id: DrawingId
@@ -87,6 +111,7 @@ function finish(
 		decals = [],
 		pitch,
 		bodyParts,
+		bodyRadius,
 	}: {
 		cavity?: ProfileSample[]
 		brim?: number
@@ -97,6 +122,8 @@ function finish(
 		pitch?: number
 		/** parts measured for Ø (spouts and handles aren't) */
 		bodyParts: string[]
+		/** the body's round radius (raw units), where a pinched lip would overstate its Ø */
+		bodyRadius?: number
 	}
 ): VesselModel {
 	const raw = cavity && brim != null ? cavityVolume(cavity, brim) / 1000 : null
@@ -115,7 +142,10 @@ function finish(
 		pitch,
 		radius: all.radius,
 		height: all.zMax - all.zMin,
-		dims: { diameter: body.radius * 2, height: all.zMax - all.zMin },
+		dims: {
+			diameter: (bodyRadius != null ? bodyRadius * k : body.radius) * 2,
+			height: all.zMax - all.zMin,
+		},
 		capacity: raw && ml ? raw * k ** 3 : null,
 		// every cavity here is spun about the origin (the cups have none)
 		cavity: cavity && brim != null ? { wall: cavityWall(cavity, brim, k), brim: brim * k, axis: [0, 0] } : null,
@@ -131,6 +161,71 @@ const join = (...runs: ProfileSample[][]) => runs.flat()
 const onRing = (r: number, z: number, deg: number): Vec3 => {
 	const a = (deg * Math.PI) / 180
 	return [r * Math.cos(a), r * Math.sin(a), z]
+}
+
+const smoothstep = (t: number) => {
+	const x = Math.min(1, Math.max(0, t))
+	return x * x * (3 - 2 * x)
+}
+
+/**
+ * Pulls a lathe's lip out into a pouring beak at azimuth 0, as a thumb does in wet clay: each
+ * profile row moves out by `reach(row)` mm and down by `dip(row)` at the beak's centre, fading to
+ * either side over `spread` rad. Normals are taken again from the moved grid.
+ */
+function pinch(part: Part, reach: (row: number) => number, dip: (row: number) => number, spread: number) {
+	const { nu, nv, pos, nrm } = part
+	const moved: number[] = []
+	for (let i = 0; i < nu; i++) {
+		const out = reach(i)
+		const down = dip(i)
+		if (!out && !down) continue
+		moved.push(i)
+		for (let j = 0; j < nv; j++) {
+			const a = (j / nv) * Math.PI * 2
+			const off = a > Math.PI ? a - Math.PI * 2 : a
+			const g = Math.exp(-0.5 * (off / spread) ** 2)
+			const k = (i * nv + j) * 3
+			pos[k] += out * g * Math.cos(a)
+			pos[k + 1] += out * g * Math.sin(a)
+			pos[k + 2] -= down * g
+		}
+	}
+	const at = (i: number, j: number): Vec3 => {
+		const k = (i * nv + ((j + nv) % nv)) * 3
+		return [pos[k], pos[k + 1], pos[k + 2]]
+	}
+	const same = (a: Vec3, b: Vec3) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2]
+	// rows next to a moved one turn with it
+	const rows = new Set(moved.flatMap((i) => [i - 1, i, i + 1]).filter((i) => i >= 0 && i < nu))
+	for (const i of rows)
+		for (let j = 0; j < nv; j++) {
+			const here = at(i, j)
+			// at a crease (a doubled row) each twin keeps to its own side
+			let lo = Math.max(0, i - 1)
+			let hi = Math.min(nu - 1, i + 1)
+			if (lo !== i && same(at(lo, j), here)) lo = i
+			else if (hi !== i && same(at(hi, j), here)) hi = i
+			const a = at(lo, j)
+			const b = at(hi, j)
+			const c = at(i, j - 1)
+			const d = at(i, j + 1)
+			const along: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+			const around: Vec3 = [d[0] - c[0], d[1] - c[1], d[2] - c[2]]
+			const n: Vec3 = [
+				around[1] * along[2] - around[2] * along[1],
+				around[2] * along[0] - around[0] * along[2],
+				around[0] * along[1] - around[1] * along[0],
+			]
+			const len = Math.hypot(n[0], n[1], n[2])
+			if (len < 1e-9) continue
+			// keep the side the lathe gave it
+			const k = (i * nv + j) * 3
+			const sign = n[0] * nrm[k] + n[1] * nrm[k + 1] + n[2] * nrm[k + 2] < 0 ? -1 : 1
+			nrm[k] = (sign * n[0]) / len
+			nrm[k + 1] = (sign * n[1]) / len
+			nrm[k + 2] = (sign * n[2]) / len
+		}
 }
 
 /* ------------------------------------------------------------ cat gaiwan */
@@ -613,6 +708,212 @@ function thousandLines(): VesselModel {
 	})
 }
 
+/* -------------------------------------------------- jianshui zitao xishi */
+
+/** the raw red clay the polish stops short of, lifted for the dark ground */
+const ZITAO_RAW = "#cf8163"
+
+function jianshuiXishi(): VesselModel {
+	// a globe, its mouth two thirds of its width, the rim a flat band left unpolished
+	const body = profile([
+		[0, 1.3],
+		[15.2, 1.3, "s"],
+		[16, 0, "s"],
+		[18.8, 0, "s"],
+		[19.8, 1.2, "s"],
+		[25, 4.4],
+		[30, 11],
+		[32.7, 19],
+		[32.9, 26],
+		[31, 33.6],
+		[27.6, 40],
+		[24.6, 44.2],
+		[22.6, 46.6, "s"],
+		[20.2, 46.6, "si"],
+		[20.2, 43.6, "i"],
+		[25.2, 38.4, "i"],
+		[28.6, 32, "i"],
+		[30.2, 25.6, "i"],
+		[29.9, 19, "i"],
+		[27, 11.6, "i"],
+		[21, 5.8, "i"],
+		[12, 4.2, "i"],
+		[0, 4, "i"],
+	])
+	// the lid sits on the rim and carries the globe on over it; its flange drops inside the mouth
+	const lid = profile([
+		[0, 53],
+		[9, 51.9],
+		[15.4, 48.8],
+		[18, 46.2, "s"],
+		[18, 43.6, "s"],
+		[19.7, 43.6, "s"],
+		[19.7, 46.6, "s"],
+		[22.6, 46.6, "s"],
+		[22.3, 47.6],
+		[20, 50],
+		[16, 52.7],
+		[11, 54.8],
+		[6.4, 56],
+		[4.3, 56.3, "s"],
+		[4.9, 58.3],
+		[4.3, 60.5],
+		[2.4, 61.9],
+		[0, 62.3],
+	])
+	// a stub of a spout: it leaves the shoulder square to the wall (so its root beds in the clay
+	// instead of showing through the mouth) and turns up to bring its lip level with the rim
+	const spout = tube(
+		"spout",
+		bezier([29.6, 0, 33.1], [36.1, 0, 35.6], [37.8, 0, 40], [41.4, 0, 44.8]),
+		(t) => 9.8 - 5.5 * t ** 0.75,
+		{ featureAt: [1], wireRings: 3, wireFrom: 0.45 }
+	)
+	// the handle is very nearly a ring
+	const handle = tube(
+		"handle",
+		bezier([-28.6, 0, 38], [-57, 0, 47.5], [-60, 0, 7.5], [-31, 0, 13.5]),
+		(t) => 3.2 - 0.3 * Math.sin(Math.PI * t),
+		{ nu: 60, wireRings: 0, longitudinals: 6 }
+	)
+	// the rim's raw band, ringed in its own red
+	const decals: Decal[] = [
+		{ part: "body", color: ZITAO_RAW, pts: arc(21.4).map(([x, y]) => [x, y, 46.65] as Vec3) },
+	]
+	return finish([lathe("body", body), lathe("lid", lid), spout, handle], {
+		cavity: body,
+		brim: 46.6,
+		ml: 110,
+		lift: { lid: 24 },
+		bodyParts: ["body"],
+		decals,
+		callouts: [
+			{ label: "stub spout", at: [37.6, -6, 39.3], part: "spout", side: "right" },
+			{ label: "bead knob", at: [0, 0, 62.3], part: "lid", side: "right" },
+			{ label: "ring handle", at: [-51.4, -3, 27], part: "handle", side: "left" },
+			{ label: "raw clay rim", at: onRing(21.4, 46.6, -110), part: "body", side: "left" },
+		],
+	})
+}
+
+/* ---------------------------------------------------- glazed shiboridashi */
+
+/** the bare stoneware of the lid's seat and the comb cut through it, lifted for the dark ground */
+const SHIBO_RAW = "#cfa678"
+
+function glazedShiboridashi(): VesselModel {
+	// a cone of a bowl with a soft shoulder line, its lip rolled out; inside the lip the glaze
+	// stops at a sloping seat for the lid, and the cavity starts at the foot of that seat
+	const SHOULDER: [number, number] = [43, 39.4]
+	const SEAT: [number, number] = [43.6, 48.6]
+	const THROAT: [number, number] = [38, 45.4]
+	const bowl = profile([
+		[0, 1.2],
+		[17, 1.2, "s"],
+		[17.8, 0, "s"],
+		[21, 0, "s"],
+		[21.8, 2.2, "s"],
+		[26.4, 8.6],
+		[33, 20],
+		[39.4, 32],
+		[...SHOULDER, "s"],
+		[45.5, 44.6],
+		[47.9, 48.6],
+		[50, 50.5],
+		[49.2, 51.6],
+		[46.4, 50.4],
+		[...SEAT, "s"],
+		[...THROAT, "si"],
+		[35.2, 38, "i"],
+		[29.4, 26, "i"],
+		[23.2, 14.4, "i"],
+		[17.4, 6.8, "i"],
+		[10, 4.6, "i"],
+		[0, 4.2, "i"],
+	])
+	const bowlPart = lathe("bowl", bowl, { nv: 144 })
+
+	// the beak: the lip between the shoulder line and the seat, pulled out and tipped a little
+	const row = ([r, z]: [number, number]) => bowl.findIndex((s) => s.r === r && s.z === z)
+	const shoulder = row(SHOULDER)
+	const seat = row(SEAT)
+	let edge = shoulder
+	for (let i = shoulder; i <= seat; i++) if (bowl[i].r > bowl[edge].r) edge = i
+	const pull = (i: number) =>
+		i <= shoulder || i >= seat
+			? 0
+			: i <= edge
+			? smoothstep((i - shoulder) / (edge - shoulder)) ** 1.6
+			: smoothstep((seat - i) / (seat - edge))
+	pinch(
+		bowlPart,
+		(i) => 8.4 * pull(i),
+		(i) => 1.3 * pull(i),
+		0.17
+	)
+
+	// a thin dished lid, bare at the edge where it beds on the seat, under a squat ball of a knob
+	const lid = profile([
+		[0, 49],
+		[20, 48.6],
+		[33, 47.6],
+		[39.2, 46.3, "s"],
+		[41.9, 47.85, "s"],
+		[41.5, 49.3, "s"],
+		[33, 50.8],
+		[20, 52],
+		[7.4, 52.6, "s"],
+		[6.4, 54.8],
+		[9.3, 57.8],
+		[9.6, 61],
+		[6.6, 63.8],
+		[0, 64.4],
+	])
+
+	// the comb: teeth cut across the seat in front of the beak, running on down the wall as flutes
+	const inside = bowl.slice(seat).filter((s) => s.z >= 17)
+	const TEETH = 22
+	const FAN = 1.2
+	const decals: Decal[] = Array.from({ length: TEETH }, (_, k) => {
+		const a = (k / (TEETH - 1) - 0.5) * FAN
+		// the flutes shorten toward the ends of the comb
+		const depth = 17 + 14 * (Math.abs(a) / (FAN / 2)) ** 2
+		return {
+			part: "bowl",
+			color: SHIBO_RAW,
+			pts: inside
+				.filter((s) => s.z >= depth)
+				.map((s) => [(s.r - 0.3) * Math.cos(a), (s.r - 0.3) * Math.sin(a), s.z + 0.2] as Vec3),
+		}
+	})
+	// the lid's vent, a pinhole near its edge
+	const lidTop = topHeight(lid, 49.2)
+	decals.push({
+		part: "lid",
+		color: SHIBO_RAW,
+		pts: Array.from({ length: 15 }, (_, k) => {
+			const a = (k / 14) * Math.PI * 2
+			return [0.9 * Math.cos(a) - 30, 0.9 * Math.sin(a), lidTop(30) + 0.25] as Vec3
+		}),
+	})
+
+	return finish([bowlPart, lathe("lid", lid)], {
+		cavity: bowl,
+		brim: THROAT[1],
+		ml: 120,
+		lift: { lid: 38 },
+		bodyParts: ["bowl"],
+		bodyRadius: 50,
+		decals,
+		callouts: [
+			{ label: "pour lip", at: [57.6, 0, 49.2], part: "bowl", side: "right" },
+			{ label: "comb strainer", at: onRing(40.8, 47, 26), part: "bowl", side: "right" },
+			{ label: "ball knob", at: onRing(9.6, 60, -150), part: "lid", side: "left" },
+			{ label: "bare lid seat", at: onRing(40.8, 47, -140), part: "bowl", side: "left" },
+		],
+	})
+}
+
 /* ------------------------------------------------------------------- cups */
 
 function cups(): VesselModel {
@@ -832,6 +1133,20 @@ const GAIWAN: Shot[] = [
 	{ yaw: Y + 2.8, pitch: P, explode: 0, hold: 1300, move: 950 },
 ]
 
+/**
+ * The shiboridashi: its lip in profile, the lid lifts, and the camera comes round to look under
+ * it at the comb on the far wall; then the lid seats and the view tips over into plan, where the
+ * pinch in the lip reads.
+ */
+const SHIBORIDASHI: Shot[] = [
+	{ yaw: Y, pitch: P, explode: 0, hold: 1500 },
+	{ yaw: 0, pitch: 0.05, explode: 0, hold: 1300, move: 850 },
+	{ yaw: 0, pitch: 0.05, explode: 1, hold: 1000, move: 650 },
+	{ yaw: 1.3, pitch: 0.46, explode: 1, hold: 1800, move: 1000 },
+	{ yaw: 1.75, pitch: 1.1, explode: 0, hold: 1200, move: 900 },
+	{ yaw: 2.6, pitch: P, explode: 0, hold: 1300, move: 950 },
+]
+
 /** the cups: in elevation side by side, then down into them */
 const CUPS: Shot[] = [
 	{ yaw: Y, pitch: P, explode: 0, hold: 1500 },
@@ -881,6 +1196,24 @@ export const DRAWINGS: DrawingSpec[] = [
 		action: "lift the lid",
 		shots: LIDDED,
 		build: thousandLines,
+	},
+	{
+		id: "jianshui-zitao-xishi",
+		slug: "jianshui-zitao-xishi",
+		short: "zitao xishi",
+		accent: "#aaa5a8",
+		action: "lift the lid",
+		shots: LIDDED,
+		build: jianshuiXishi,
+	},
+	{
+		id: "glazed-shiboridashi",
+		slug: "glazed-shiboridashi",
+		short: "shiboridashi",
+		accent: "#eadfcb",
+		action: "lift the lid",
+		shots: SHIBORIDASHI,
+		build: glazedShiboridashi,
 	},
 	{
 		id: "cups",

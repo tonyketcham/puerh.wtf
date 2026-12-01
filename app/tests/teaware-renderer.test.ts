@@ -61,7 +61,7 @@ function recordingRenderer() {
 	return { renderer, calls }
 }
 
-test("optimized depth tests preserve every inked path across all five drawings and camera poses", () => {
+test("optimized depth tests preserve every inked path across every drawing and camera pose", () => {
 	for (const drawing of DRAWINGS) {
 		const model = drawing.build()
 		const fast = recordingRenderer()

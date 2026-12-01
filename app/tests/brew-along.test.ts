@@ -138,7 +138,13 @@ test.describe("what the log says", () => {
 
 test.describe("the liquor", () => {
 	test("stands where its volume stands in each drawn cavity", () => {
-		for (const id of ["cat-gaiwan", "hongni-shuiping", "thousand-lines"] as const) {
+		for (const id of [
+			"cat-gaiwan",
+			"hongni-shuiping",
+			"thousand-lines",
+			"jianshui-zitao-xishi",
+			"glazed-shiboridashi",
+		] as const) {
 			const model = DRAWINGS.find((d) => d.id === id)!.build()
 			const cavity = model.cavity!
 			const brimful = wallVolume(cavity.wall, cavity.brim)
@@ -187,6 +193,7 @@ test.describe("the liquor", () => {
 		expect(cat.model.decals.length).toBeGreaterThan(0)
 		expect(cat.fillMl).toBeLessThan(cat.model.capacity!)
 
+		// the drawn pots and the shiboridashi stand for themselves, scaled to what they hold
 		const xishi = tableVessel(
 			{
 				id: "2",
@@ -197,9 +204,39 @@ test.describe("the liquor", () => {
 			},
 			{ ...BREWING, liquid_amount: 55 }
 		)
-		expect(xishi).toMatchObject({ exact: false, standIn: "a plain teapot", ml: 55 })
-		// half the real pot's water half fills the stand-in
+		expect(xishi).toMatchObject({ exact: true, standIn: null, ml: 55 })
+		expect(xishi.spec.id).toBe("jianshui-zitao-xishi")
+		expect(xishi.model.capacity).toBeCloseTo(110, 3)
 		expect(xishi.fillMl / xishi.model.capacity!).toBeCloseTo(0.47, 2)
+		const shibo = tableVessel(
+			{
+				id: "4",
+				_slug: "glazed-shiboridashi",
+				title: "Glazed Shiboridashi",
+				kind: "shiboridashi",
+				volume_ml: 120,
+			},
+			BREWING
+		)
+		expect(shibo).toMatchObject({ exact: true, standIn: null, ml: 100 })
+		expect(shibo.spec.id).toBe("glazed-shiboridashi")
+		expect(shibo.model.capacity).toBeCloseTo(120, 3)
+
+		// a pot nobody has drawn gets the plain teapot
+		const shipiao = tableVessel(
+			{
+				id: "2",
+				_slug: "jianshui-zitao-shipiao",
+				title: "Jianshui Zitao Shipiao",
+				kind: "teapot",
+				volume_ml: 100,
+			},
+			{ ...BREWING, liquid_amount: 50 }
+		)
+		expect(shipiao).toMatchObject({ exact: false, standIn: "a plain teapot", ml: 50 })
+		expect(shipiao.spec.id).toBe("hongni-shuiping")
+		// half the real pot's water half fills the stand-in
+		expect(shipiao.fillMl / shipiao.model.capacity!).toBeCloseTo(0.47, 2)
 
 		// somebody else's gaiwan doesn't get the cat
 		const sakura = tableVessel(
