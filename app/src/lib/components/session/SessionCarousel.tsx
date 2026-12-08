@@ -1,8 +1,16 @@
 "use client"
 
-import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import React, {
+	startTransition,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { motion, useReducedMotion } from "motion/react"
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react"
 import { useAtom, useAtomValue } from "jotai"
 import { cn } from "@/lib/utils/cn"
 import BoxCarousel, {
@@ -14,7 +22,9 @@ import BoxCarousel, {
 import { currentLiquorAtom, hoveredNoteStageAtom } from "@/lib/store/sessionAtom"
 import { liftLiquor, rgbCss, type LiquorColor } from "@/lib/liquor"
 import { buildStageImageMap } from "@/lib/noteStages"
+import { sessionArriving } from "@/lib/components/entity/page/viewTransition"
 import CubeCaption, { createCubeCaptionStore } from "./CubeCaption"
+import { imageMorphArriving, registerMorphCube } from "./imageMorph"
 import styles from "./SessionCarousel.module.css"
 
 type ImageItem = {
@@ -26,6 +36,17 @@ type ImageItem = {
 
 /** How long the cube lingers on a note's photo after the pointer leaves the note */
 const RETURN_DELAY_MS = 650
+
+/** The cube's own entrance, once it has measured itself. */
+const ENTER = { type: "spring", stiffness: 220, damping: 26, opacity: { duration: 0.3 } } as const
+const HIDDEN = { scale: 0.92, opacity: 0 } as const
+const SHOWN = { scale: 1, opacity: 1 } as const
+/**
+ * The cube growing out of a photo that has just landed as its front face (imageMorph.ts): its
+ * turn, tilt and depth, on one spring that is already moving in its first frame, so the growth
+ * carries on from the landing instead of starting after it.
+ */
+const EMERGE = { type: "spring", stiffness: 150, damping: 23, mass: 1, velocity: 3 } as const
 
 const navButton = cn(
 	"flex items-center justify-center size-7 shrink-0 transition-colors duration-200 rounded-lg",
@@ -103,6 +124,37 @@ export default function SessionCarousel({
 	const [containerWidth, setContainerWidth] = useState<number>(288) // w-72
 	const [isLoaded, setIsLoaded] = useState<boolean>(false)
 	const prefersReducedMotion = useReducedMotion()
+	// Read once, as the cube first renders: did a morph bring the reader here (viewTransition.ts)?
+	// Then the cube is the second beat of that morph's cascade, a fade timed there with the rest
+	// of the page (CASCADE), and it skips its own entrance rather than play both.
+	const [arriving] = useState(() => sessionArriving())
+	// And is that morph carrying this session's first photo here from a card (imageMorph.ts)?
+	// Then the cube waits out of sight, flat and head-on, for the photo to land as its front
+	// face, and grows out of it: `emerge` is 0 until then.
+	const [photoArriving] = useState(() => imageMorphArriving())
+	const emerge = useMotionValue(photoArriving ? 0 : 1)
+	const tilt = useTransform(emerge, (out) => cssRotation * Math.min(1, out))
+	useLayoutEffect(() => {
+		const shell = containerRef.current
+		if (!photoArriving || !shell) return
+		// It was rendered "held" (data-emerge, below): the cube is painted (so its photos are
+		// decoded and its face is really there the frame it is uncovered) but cannot be seen, and
+		// neither can what surrounds it (the CSS module). Uncovering it is one attribute, in the
+		// frame the photo's canvas lands.
+		return registerMorphCube({
+			root: shell,
+			land: () => {
+				shell.dataset.emerge = "out"
+				animate(emerge, 1, EMERGE)
+			},
+			// no photo is coming after all: the cube as a plain arrival shows it
+			abort: () => {
+				delete shell.dataset.emerge
+				emerge.jump(1)
+				shell.animate({ opacity: [0.3, 1] }, { duration: 180, easing: "cubic-bezier(0, 0, 0.2, 1)" })
+			},
+		})
+	}, [photoArriving, emerge])
 
 	// Observe container size for responsive width/height
 	useEffect(() => {
@@ -248,25 +300,20 @@ export default function SessionCarousel({
 				// the outline the notes flow around (FlowAroundArticle)
 				data-flow-shape
 				data-flow-rotate={cssRotation}
+				// held out of sight for a photo on its way here (set once; the morph then owns it)
+				data-emerge={photoArriving ? "held" : undefined}
 				className={cn(
 					"relative p-2 drop-shadow-2xl drop-shadow-heicha-600/40 w-72",
 					styles.dotField
 				)}
 				style={{
-					rotate: cssRotation,
+					rotate: tilt,
 					width: fitToContainer ? "clamp(160px, 65cqi, 288px)" : undefined,
 					minHeight: height + 16, // Reserve height (height + padding)
 				}}
-				initial={{ scale: 0.92, opacity: 0 }}
-				animate={{
-					scale: isLoaded ? 1 : 0.92,
-					opacity: isLoaded ? 1 : 0,
-				}}
-				transition={
-					prefersReducedMotion
-						? { duration: 0 }
-						: { type: "spring", stiffness: 220, damping: 26, opacity: { duration: 0.3 } }
-				}
+				initial={arriving ? false : HIDDEN}
+				animate={arriving || isLoaded ? SHOWN : HIDDEN}
+				transition={prefersReducedMotion ? { duration: 0 } : ENTER}
 			>
 				{items.length > 0 && (
 					<BoxCarousel
@@ -294,6 +341,7 @@ export default function SessionCarousel({
 						wireframeOffset={8}
 						edgeRadius={44}
 						wireframeColor={accent}
+						emerge={emerge}
 						onIndexChange={handleIndexChange}
 						onInteractingChange={handleInteractingChange}
 					/>

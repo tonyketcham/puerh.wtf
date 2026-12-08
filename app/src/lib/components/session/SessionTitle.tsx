@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { useAtomValue } from "jotai"
 import {
 	animate,
@@ -16,6 +16,11 @@ import {
 } from "motion/react"
 import { activeSteepAtom, steepsAtom } from "@/lib/store/sessionAtom"
 import { getLiquorColor } from "@/lib/liquor"
+import {
+	sessionArriving,
+	sessionTitleMounted,
+	sessionTitleUnmounted,
+} from "@/lib/components/entity/page/viewTransition"
 import { liquorAccent, readingModeAtom } from "./readingState"
 
 export interface SessionTitleProps {
@@ -52,6 +57,8 @@ const SOLID = "linear-gradient(#000, #000)"
 const BLEED = "0.25em"
 /** The pour on non-scrollable pages. */
 const POUR = { type: "spring", duration: 1.2, bounce: 0.12 } as const
+/** ms before that pour; a title that morphed in (viewTransition.ts) lands first, then fills */
+const POUR_DELAY = { plain: 250, arriving: 360 } as const
 const LEVEL_SPRING = { type: "spring", stiffness: 120, damping: 22, mass: 1 } as const
 
 /**
@@ -64,9 +71,24 @@ const LEVEL_SPRING = { type: "spring", stiffness: 120, damping: 22, mass: 1 } as
  * Two stacked copies of the same text with complementary masks: the white original above the
  * surface, a liquor copy below, the surface a slowly drifting wave. Both keep the hard
  * text-shadow, so the empty state is exactly the original white title.
+ *
+ * The card title, Explorer row or command bar result that led here morphs into it: a copy of
+ * this heading flies in from the clicked name (viewTransition.ts, sessionTitleMounted). It hugs
+ * its text for that: the copy is scaled from the clicked name's box to the heading's, so the
+ * box should be the name, not the column.
  */
 export default function SessionTitle({ title, slug }: SessionTitleProps) {
 	const reduce = useReducedMotion() ?? false
+	const headingRef = useRef<HTMLHeadingElement>(null)
+	// read once, while rendering: the first effect below ends the wait this asks about
+	const [arriving] = useState(() => sessionArriving(slug))
+
+	// in the DOM, not yet painted: start the arrival, and fly the clicked name in to this heading
+	useLayoutEffect(() => {
+		const heading = headingRef.current
+		sessionTitleMounted(slug, heading)
+		return () => sessionTitleUnmounted(heading)
+	}, [slug])
 	const mode = useAtomValue(readingModeAtom)
 	const steeps = useAtomValue(steepsAtom)
 	const active = useAtomValue(activeSteepAtom)
@@ -117,7 +139,7 @@ export default function SessionTitle({ title, slug }: SessionTitleProps) {
 			const t = window.setTimeout(() => {
 				pouredRef.current = true
 				controls = animate(level, 1, POUR)
-			}, 250)
+			}, arriving ? POUR_DELAY.arriving : POUR_DELAY.plain)
 			return () => {
 				window.clearTimeout(t)
 				// a re-run mid-pour keeps pouring (to(1) is a no-op once full)
@@ -131,7 +153,7 @@ export default function SessionTitle({ title, slug }: SessionTitleProps) {
 		// smooth: follow the springed scroll progress (already continuous, so just mirror it)
 		level.set(smoothProgress.get())
 		return smoothProgress.on("change", (v) => level.set(v))
-	}, [active, anchored, level, pageMode, reduce, smoothProgress])
+	}, [active, anchored, arriving, level, pageMode, reduce, smoothProgress])
 
 	// the surface drifts only while it is inside the glyphs
 	useAnimationFrame((t) => {
@@ -174,7 +196,8 @@ export default function SessionTitle({ title, slug }: SessionTitleProps) {
 
 	return (
 		<h1
-			className="grid font-rock-3d text-6xl @lg/editor:text-7xl @3xl/editor:text-8xl text-shadow-2xl"
+			ref={headingRef}
+			className="grid w-fit max-w-full font-rock-3d text-6xl @lg/editor:text-7xl @3xl/editor:text-8xl text-shadow-2xl"
 			data-session-title
 		>
 			<motion.span

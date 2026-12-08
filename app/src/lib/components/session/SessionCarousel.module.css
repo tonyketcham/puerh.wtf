@@ -10,3 +10,17 @@
 	background-size: 16px 16px;
 	mask-image: radial-gradient(ellipse at center, black 55%, transparent 100%);
 }
+
+/* A cube growing out of a landed photo (SessionCarousel, data-emerge): what surrounds the photo,
+   these pinholes and the wireframe (transitions.css), is not there while it is held, and comes
+   up as it grows. */
+.dotField[data-emerge="held"]::before {
+	opacity: 0;
+}
+/* the cube itself, while held: drawn, so that it is ready, and as good as transparent */
+.dotField[data-emerge="held"] > :global([aria-roledescription="carousel"]) {
+	opacity: 0.001;
+}
+.dotField[data-emerge="out"]::before {
+	transition: opacity 320ms ease-out;
+}

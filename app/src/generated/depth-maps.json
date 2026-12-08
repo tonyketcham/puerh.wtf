@@ -1,0 +1,185 @@
+{
+	"recipe": "depth-anything-v3-small@504/disparity-p1-p99/webp256q80/1",
+	"maps": {
+		"/images/uploads/184298ea-3567-40e9-b6f3-7763f2b36a6c.jpeg": {
+			"file": "/depth/184298ea-3567-40e9-b6f3-7763f2b36a6c.5cc948.webp",
+			"hash": "27859b176fe4d167",
+			"width": 205,
+			"height": 256
+		},
+		"/images/uploads/1988-wuyi_5.jpeg": {
+			"file": "/depth/1988-wuyi_5.b3b55e.webp",
+			"hash": "b27ffc6b8d22c675",
+			"width": 256,
+			"height": 171
+		},
+		"/images/uploads/2fde64bb-3530-43eb-a6cf-824c4680f976.jpg": {
+			"file": "/depth/2fde64bb-3530-43eb-a6cf-824c4680f976.f2b0a5.webp",
+			"hash": "fe5df757bf24d389",
+			"width": 256,
+			"height": 256
+		},
+		"/images/uploads/395534e2-023a-44cc-8632-32759d6bc1f9-min.jpg": {
+			"file": "/depth/395534e2-023a-44cc-8632-32759d6bc1f9-min.b9a9a8.webp",
+			"hash": "3dc80917743ca93b",
+			"width": 256,
+			"height": 256
+		},
+		"/images/uploads/420ed597-698b-4f89-86fa-5e654401421e-min.jpg": {
+			"file": "/depth/420ed597-698b-4f89-86fa-5e654401421e-min.4e4b4d.webp",
+			"hash": "38c185b964c01fac",
+			"width": 205,
+			"height": 256
+		},
+		"/images/uploads/54abface-4a24-4840-9c8b-917ef1f13c9a-min.jpg": {
+			"file": "/depth/54abface-4a24-4840-9c8b-917ef1f13c9a-min.f26f12.webp",
+			"hash": "1f36faeed6c5324c",
+			"width": 205,
+			"height": 256
+		},
+		"/images/uploads/5e475bc0-0ad9-461a-9449-4836da9bd255-min.jpg": {
+			"file": "/depth/5e475bc0-0ad9-461a-9449-4836da9bd255-min.7f702b.webp",
+			"hash": "040868f6c1170990",
+			"width": 205,
+			"height": 256
+		},
+		"/images/uploads/642c265d-f179-452c-baf7-4cfbe399dcf8.jpeg": {
+			"file": "/depth/642c265d-f179-452c-baf7-4cfbe399dcf8.fb457e.webp",
+			"hash": "0371b3b17bad7de4",
+			"width": 205,
+			"height": 256
+		},
+		"/images/uploads/71646ab5-edda-4610-9524-af5321f7b55f-min.jpg": {
+			"file": "/depth/71646ab5-edda-4610-9524-af5321f7b55f-min.55ecd1.webp",
+			"hash": "66b0c0ecadbfb604",
+			"width": 205,
+			"height": 256
+		},
+		"/images/uploads/91f67d55-e26a-48b9-b2a5-b8ff3735fd01.jpeg": {
+			"file": "/depth/91f67d55-e26a-48b9-b2a5-b8ff3735fd01.1b2ba7.webp",
+			"hash": "b541de807f1a2989",
+			"width": 205,
+			"height": 256
+		},
+		"/images/uploads/a758ca80-2edf-4965-b486-365f85a9b152.jpg": {
+			"file": "/depth/a758ca80-2edf-4965-b486-365f85a9b152.c0c280.webp",
+			"hash": "c3d4805cabfcea42",
+			"width": 205,
+			"height": 256
+		},
+		"/images/uploads/ab5b177e-01d0-4d79-a029-c2382c357f4c-min.jpg": {
+			"file": "/depth/ab5b177e-01d0-4d79-a029-c2382c357f4c-min.1ac095.webp",
+			"hash": "612f489cd5e14592",
+			"width": 256,
+			"height": 256
+		},
+		"/images/uploads/b0d1264c-d08b-4215-8737-df020a834780-min.jpg": {
+			"file": "/depth/b0d1264c-d08b-4215-8737-df020a834780-min.086b2e.webp",
+			"hash": "413538acc4b5281e",
+			"width": 205,
+			"height": 256
+		},
+		"/images/uploads/c3d50d0c-3106-4b2f-91b1-95b81a9503e9.jpeg": {
+			"file": "/depth/c3d50d0c-3106-4b2f-91b1-95b81a9503e9.9346aa.webp",
+			"hash": "c60033e2ef1f9861",
+			"width": 205,
+			"height": 256
+		},
+		"/images/uploads/dad84907-b45e-4556-b0d0-221c07945e81-min.jpg": {
+			"file": "/depth/dad84907-b45e-4556-b0d0-221c07945e81-min.96bc6c.webp",
+			"hash": "b9be6f75e40af943",
+			"width": 256,
+			"height": 256
+		},
+		"/images/uploads/diamond-peak-img_5755.jpg": {
+			"file": "/depth/diamond-peak-img_5755.3e657f.webp",
+			"hash": "6e08d8c966146264",
+			"width": 192,
+			"height": 256
+		},
+		"/images/uploads/e005847d-ed32-4d52-aa5e-38f26579157c-min.jpg": {
+			"file": "/depth/e005847d-ed32-4d52-aa5e-38f26579157c-min.5e92be.webp",
+			"hash": "8ea6c8fd609452cb",
+			"width": 256,
+			"height": 256
+		},
+		"/images/uploads/e889689c-9037-4d81-93e6-5d89e8a73429-min.jpg": {
+			"file": "/depth/e889689c-9037-4d81-93e6-5d89e8a73429-min.4f205c.webp",
+			"hash": "1571f3d389b1f466",
+			"width": 256,
+			"height": 256
+		},
+		"/images/uploads/f22ed4dc-28ff-41a9-b7f5-dd30eb487c4f.jpeg": {
+			"file": "/depth/f22ed4dc-28ff-41a9-b7f5-dd30eb487c4f.4cc607.webp",
+			"hash": "ff6f5c6a9bb53b20",
+			"width": 205,
+			"height": 256
+		},
+		"/images/uploads/f446fcc7-e6ae-48a8-af5b-d2f3454c985c.jpg": {
+			"file": "/depth/f446fcc7-e6ae-48a8-af5b-d2f3454c985c.506474.webp",
+			"hash": "118ffce718d7bc2b",
+			"width": 256,
+			"height": 256
+		},
+		"/images/uploads/fur-peak-img_5673.jpg": {
+			"file": "/depth/fur-peak-img_5673.24b36a.webp",
+			"hash": "ab09eff273e9dbde",
+			"width": 192,
+			"height": 256
+		},
+		"/images/uploads/img_0798.jpeg": {
+			"file": "/depth/img_0798.8a16fd.webp",
+			"hash": "85e6cdb846c48b53",
+			"width": 192,
+			"height": 256
+		},
+		"/images/uploads/img_1110.jpeg": {
+			"file": "/depth/img_1110.28a32b.webp",
+			"hash": "728f9395fff77e2f",
+			"width": 192,
+			"height": 256
+		},
+		"/images/uploads/img_5596.jpg": {
+			"file": "/depth/img_5596.6090ec.webp",
+			"hash": "39197a270a1b9472",
+			"width": 192,
+			"height": 256
+		},
+		"/images/uploads/img_6787.jpeg": {
+			"file": "/depth/img_6787.54eba0.webp",
+			"hash": "66acd286e0e08ad8",
+			"width": 192,
+			"height": 256
+		},
+		"/images/uploads/img_8079.jpeg": {
+			"file": "/depth/img_8079.d18494.webp",
+			"hash": "d27fc80d0f596c09",
+			"width": 192,
+			"height": 256
+		},
+		"/images/uploads/img_8524.jpeg": {
+			"file": "/depth/img_8524.e1093e.webp",
+			"hash": "0c582df3bf154ad5",
+			"width": 192,
+			"height": 256
+		},
+		"/images/uploads/img_9098.jpeg": {
+			"file": "/depth/img_9098.2777df.webp",
+			"hash": "ded67eec5208b58b",
+			"width": 192,
+			"height": 256
+		},
+		"/images/uploads/img_9316.jpeg": {
+			"file": "/depth/img_9316.33c182.webp",
+			"hash": "28b1713112b81124",
+			"width": 192,
+			"height": 256
+		},
+		"/images/uploads/paradise-snapper-img_5655.jpg": {
+			"file": "/depth/paradise-snapper-img_5655.d88797.webp",
+			"hash": "0c8f3757edb56ba3",
+			"width": 192,
+			"height": 256
+		}
+	}
+}

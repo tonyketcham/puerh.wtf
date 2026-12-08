@@ -15,6 +15,7 @@ import React, {
 import {
 	animate,
 	motion,
+	type MotionValue,
 	useAnimationFrame,
 	useMotionValue,
 	useMotionValueEvent,
@@ -382,6 +383,14 @@ interface BoxCarouselProps
 	 * @default "rgb(255 255 255 / 0.5)"
 	 */
 	wireframeColor?: string
+
+	/**
+	 * How far the cube has grown out of its front face, 0 → 1. At 0 it is that face alone,
+	 * head-on and flat (no turn, no tilt, no depth), standing exactly where the face of the
+	 * grown cube would if it faced the viewer; at 1 (and when omitted) it is the cube. A photo
+	 * that lands on the page as a flat picture can so become the cube without a cut.
+	 */
+	emerge?: MotionValue<number>
 }
 
 const mod = (a: number, n: number) => ((a % n) + n) % n
@@ -588,6 +597,9 @@ const RoundedSide = memo(
 						"absolute top-0 left-0 overflow-hidden origin-top-left backface-hidden",
 						cell.face == null && "bg-heicha-800"
 					)}
+					// the flat middle of a ring face, by face: where that face's photo is drawn 1:1
+					data-cube-flat={cell.flat && cell.face != null ? cell.face : undefined}
+					data-cube-cap={cell.flat && cell.face == null ? "" : undefined}
 					style={{
 						width: cell.w + SEAM,
 						height: cell.h + SEAM,
@@ -695,6 +707,7 @@ const BoxCarouselImpl = forwardRef<BoxCarouselRef, BoxCarouselProps>(
 			wireframeOffset,
 			edgeRadius = 0,
 			wireframeColor = "rgb(255 255 255 / 0.5)",
+			emerge,
 			...props
 		},
 		ref
@@ -1150,11 +1163,23 @@ const BoxCarouselImpl = forwardRef<BoxCarouselRef, BoxCarouselProps>(
 			scaleTarget.set(isHovered && !prefersReducedMotion ? hoverScale : 1)
 		}, [isHovered, hoverScale, scaleTarget, prefersReducedMotion])
 
-		const transform = useTransform([rotation, depthMotion], ([deg, d]: number[]) => {
-			const x = isVertical ? deg : 0
-			const y = isVertical ? 0 : deg
-			return `translateZ(-${d / 2 - 12}px) rotateX(${x + TILT_DEG}deg) rotateY(${y + TILT_DEG}deg)`
-		})
+		const grown = useMotionValue(1)
+		const transform = useTransform(
+			[rotation, depthMotion, emerge ?? grown],
+			([deg, d, out]: number[]) => {
+				const x = isVertical ? deg : 0
+				const y = isVertical ? 0 : deg
+				if (out >= 1)
+					return `translateZ(-${d / 2 - 12}px) rotateX(${x + TILT_DEG}deg) rotateY(${y + TILT_DEG}deg)`
+				// Growing out of the front face: the turn and tilt come in with `out`, and so does
+				// the depth, extruded backwards (scaleZ about a centre that recedes as it grows),
+				// so the front face stays in the plane it ends in and keeps its size throughout.
+				const depthOut = Math.max(0.02, out)
+				return `translateZ(${12 - (d / 2) * depthOut}px) rotateX(${(x + TILT_DEG) * out}deg) rotateY(${
+					(y + TILT_DEG) * out
+				}deg) scaleZ(${depthOut})`
+			}
+		)
 		// Determine face transforms based on the desired rotation axis; `grow` pushes every face
 		// outward by that many px (the offset wireframe is the same box, grown)
 		const faceTransformsFor = (grow: number) => {
@@ -1301,6 +1326,7 @@ const BoxCarouselImpl = forwardRef<BoxCarouselRef, BoxCarouselProps>(
 						faceTransformsFor(wireframeOffset).map((faceTransform, i) => (
 							<div
 								key={`wire-${i}`}
+								data-cube-wire
 								className="absolute border pointer-events-none"
 								style={{
 									left: -wireframeOffset,
