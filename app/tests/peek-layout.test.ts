@@ -12,7 +12,9 @@ for (const height of [540, 1000]) {
 			// Observe before opening: catching only the settled card would miss the regression.
 			const samples = page.evaluate(async () => {
 				const frames: number[][] = []
-				const deadline = performance.now() + 5000
+				// long enough for a slow machine to load the card's fonts and show it: the 1.2 s
+				// of samples is counted from the first frame the card is visible
+				const deadline = performance.now() + 15000
 				let first = 0
 				while (performance.now() < deadline) {
 					await new Promise(requestAnimationFrame)

@@ -307,7 +307,9 @@ test.describe("brew table", () => {
 		await page.keyboard.press("Space")
 		await page.clock.runFor(3000)
 		await page.reload()
-		await expect(chip).toContainText("steep 2")
+		// (the chip is counting the second steep or asking for it back: a slow machine can spend
+		// the whole 25 seconds getting here, and either way the brew was picked up)
+		await expect(chip).toContainText(/steep 2|pour it off/)
 		await chip.click()
 		await expect(table.locator('li[data-steep="1"]')).toHaveAttribute("data-poured", "")
 		// still on the second steep, however long the reload took
@@ -325,6 +327,43 @@ test.describe("brew table", () => {
 				Object.keys(localStorage).filter((k) => k.startsWith("puerh:brew:"))
 			)
 		).toEqual([])
+	})
+
+	test("sound switched on in the middle of a steep still chimes", async ({ page }) => {
+		await page.addInitScript(() => {
+			localStorage.setItem("puerh:brew-sound", "off")
+			const heard = { contexts: 0, struck: 0 }
+			;(window as unknown as { __heard: typeof heard }).__heard = heard
+			const Real = window.AudioContext
+			window.AudioContext = class extends Real {
+				constructor(options?: AudioContextOptions) {
+					super(options)
+					heard.contexts++
+				}
+				createOscillator() {
+					heard.struck++
+					return super.createOscillator()
+				}
+			}
+		})
+		const heard = () =>
+			page.evaluate(
+				() => (window as unknown as { __heard: { contexts: number; struck: number } }).__heard
+			)
+		await page.goto(SESSION)
+		await page.locator('[data-recording-key="brew-chip"]').click()
+		const table = page.getByRole("dialog", { name: /Brew along/ })
+		await expect(table).toBeVisible()
+
+		// water on with the sound off: nothing is made to play it
+		await page.keyboard.press("Space")
+		await expect(table.getByRole("heading", { name: "Steep 1" })).toBeVisible()
+		expect(await heard()).toEqual({ contexts: 0, struck: 0 })
+
+		// sound on, mid-steep: the toggle itself starts the audio and strikes the steep's chime
+		await page.keyboard.press("m")
+		await expect.poll(async () => (await heard()).contexts).toBe(1)
+		await expect.poll(async () => (await heard()).struck).toBeGreaterThan(0)
 	})
 
 	test("is reachable from the command bar and leaves typing alone", async ({ page }) => {

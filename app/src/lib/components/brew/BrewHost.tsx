@@ -189,11 +189,18 @@ export default function BrewHost() {
 		dispatch({ type: "finish", now: Date.now(), planned: plannedRef.current })
 	}, [dispatch])
 	const onSound = useCallback(() => {
-		setSound((on) => {
-			writeSoundPref(!on)
-			return !on
-		})
-	}, [])
+		const on = !sound
+		writeSoundPref(on)
+		setSound(on)
+		if (!on) return
+		// a brew begun silent (or picked up after a reload) has no audio context yet, and this
+		// click is the gesture a browser will start one from. The new count puts the chime of a
+		// steep already under way back on the audio clock.
+		audio.current ??= new BrewAudio()
+		audio.current.setEnabled(true)
+		audio.current.wake()
+		setAudible((n) => n + 1)
+	}, [sound])
 	const close = useCallback(() => setOpen(false), [setOpen])
 
 	/* ---------------------------------------------------------- keyboard */
