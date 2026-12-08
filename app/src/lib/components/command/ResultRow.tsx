@@ -9,6 +9,7 @@ import {
 	Coffee,
 	CornerDownLeft,
 	Dices,
+	Droplet,
 	FunnelX,
 	GitCompareArrows,
 	Hourglass,
@@ -46,6 +47,7 @@ const COMMAND_ICON: Record<CommandId, typeof Timer> = {
 	cultivars: Sprout,
 	teaware: Coffee,
 	lexicon: BookA,
+	liquor: Droplet,
 }
 
 type RowProps = {
