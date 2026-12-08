@@ -170,11 +170,10 @@ function RowBody({
 				<>
 					<LiquorSwatch liquor={tea.liquor} />
 					<div className="flex flex-col min-w-0 flex-1 gap-0.5">
-						<Highlight
-							text={tea.title}
-							indices={item.hl}
-							className="text-[13px] leading-tight truncate"
-						/>
+						{/* the name that grows into the session's title when the row is opened (Palette) */}
+						<span data-morph-title className="text-[13px] leading-tight truncate">
+							<Highlight text={tea.title} indices={item.hl} />
+						</span>
 						<span className="flex items-center gap-1.5 text-[11px] leading-tight text-white/40 truncate">
 							{tea.category && (
 								<span

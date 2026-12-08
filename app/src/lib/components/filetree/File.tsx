@@ -14,6 +14,7 @@ import { getLiquorColor, liquorTextRgb } from "@/lib/liquor"
 import { setSessionDragData } from "@/lib/dnd"
 import { cn } from "@/lib/utils/cn"
 import { formatRating } from "@/lib/sessionSort"
+import { readySessionMorph, useSessionMorphClick } from "@/lib/components/entity/page/viewTransition"
 
 interface FileProps {
 	node: TreeNode
@@ -44,6 +45,8 @@ function File({ node, hrefFunction, indentationLevel = 0 }: FileProps) {
 	const isCurrentPage = hasHref && stripSlash(pathname ?? "") === stripSlash(href)
 
 	const isSession = node._collection === "Session" && !!node._slug
+	// the row's name grows into the session's title; the link still navigates on the click
+	const morph = useSessionMorphClick(isSession ? node._slug : null, href, "[data-morph-title]")
 	const liquor = isSession ? getLiquorColor(node._slug) : null
 	// lines and small marks use the text-safe lift so dark liquors still read on the panel
 	const mark = liquor ? liquorTextRgb(liquor) : null
@@ -133,6 +136,7 @@ function File({ node, hrefFunction, indentationLevel = 0 }: FileProps) {
 
 			<span className="relative flex flex-col flex-1 min-w-0 gap-0.5">
 				<span
+					data-morph-title={isSession || undefined}
 					className={cn(
 						"text-[13px] leading-tight truncate transition-colors",
 						isCurrentPage ? "text-white" : "text-white/70 group-hover:text-white"
@@ -211,6 +215,10 @@ function File({ node, hrefFunction, indentationLevel = 0 }: FileProps) {
 					title={title}
 					className={sharedClasses}
 					aria-current={isCurrentPage ? "page" : undefined}
+					onClick={isSession ? morph : undefined}
+					onPointerEnter={isSession ? readySessionMorph : undefined}
+					onPointerDown={isSession ? readySessionMorph : undefined}
+					onFocus={isSession ? readySessionMorph : undefined}
 					draggable={isSession || undefined}
 					onDragStart={isSession ? onDragStart : undefined}
 					onDragEnd={isSession ? () => setDragging(false) : undefined}
