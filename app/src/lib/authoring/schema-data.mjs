@@ -230,7 +230,7 @@ export const COLLECTIONS = [
 		fields: [
 			...identity,
 			text("hanzi", "Hanzi"),
-			select("kind", "Shape", ["gaiwan", "teapot", "shiboridashi", "chawan"]),
+			select("kind", "Shape", ["gaiwan", "teapot", "shiboridashi", "chawan", "beaker"]),
 			text("material", "Material"),
 			number("volume_ml", "Volume (mL)", { min: 0 }),
 			image,
