@@ -82,7 +82,7 @@ export function FlavorEditor({
 						aria-hidden="true"
 					>
 						{AXIS_FIELDS.map((axis, i) => {
-							const pt = polar(i, AXIS_FIELDS.length, data[axis][stage])
+							const pt = polar(i, AXIS_FIELDS.length, data[axis][stage] ?? data[axis].start)
 							return (
 								<circle
 									key={axis}
@@ -147,7 +147,7 @@ export function FlavorEditor({
 						min={0}
 						max={10}
 						step={0.5}
-						value={data[selected][stage]}
+						value={data[selected][stage] ?? data[selected].start}
 						onChange={(e) => updateAxis(selected, Number(e.target.value))}
 					/>
 					<input
