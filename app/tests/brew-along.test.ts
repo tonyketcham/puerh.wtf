@@ -327,6 +327,43 @@ test.describe("brew table", () => {
 		).toEqual([])
 	})
 
+	test("sound switched on in the middle of a steep still chimes", async ({ page }) => {
+		await page.addInitScript(() => {
+			localStorage.setItem("puerh:brew-sound", "off")
+			const heard = { contexts: 0, struck: 0 }
+			;(window as unknown as { __heard: typeof heard }).__heard = heard
+			const Real = window.AudioContext
+			window.AudioContext = class extends Real {
+				constructor(options?: AudioContextOptions) {
+					super(options)
+					heard.contexts++
+				}
+				createOscillator() {
+					heard.struck++
+					return super.createOscillator()
+				}
+			}
+		})
+		const heard = () =>
+			page.evaluate(
+				() => (window as unknown as { __heard: { contexts: number; struck: number } }).__heard
+			)
+		await page.goto(SESSION)
+		await page.locator('[data-recording-key="brew-chip"]').click()
+		const table = page.getByRole("dialog", { name: /Brew along/ })
+		await expect(table).toBeVisible()
+
+		// water on with the sound off: nothing is made to play it
+		await page.keyboard.press("Space")
+		await expect(table.getByRole("heading", { name: "Steep 1" })).toBeVisible()
+		expect(await heard()).toEqual({ contexts: 0, struck: 0 })
+
+		// sound on, mid-steep: the toggle itself starts the audio and strikes the steep's chime
+		await page.keyboard.press("m")
+		await expect.poll(async () => (await heard()).contexts).toBe(1)
+		await expect.poll(async () => (await heard()).struck).toBeGreaterThan(0)
+	})
+
 	test("is reachable from the command bar and leaves typing alone", async ({ page }) => {
 		await page.goto(SESSION)
 		// the chip arrives with the session's state: the page is hydrated and listening
