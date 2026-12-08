@@ -239,7 +239,12 @@ export default function TornTape({
 					filter: PEEL_SPRING,
 				}}
 			>
-				<span className="absolute inset-0 block" style={{ transform: `rotate(${round(rotation)}deg)` }}>
+				<span
+					className="absolute inset-0 block"
+					style={{ transform: `rotate(${round(rotation)}deg)` }}
+					// may lie across a card's photo: the session morph's overlay stays open over it at first
+					data-morph-over
+				>
 					<span
 						className="absolute inset-0 block"
 						style={{
