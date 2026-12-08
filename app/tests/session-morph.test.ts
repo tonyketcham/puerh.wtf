@@ -275,7 +275,10 @@ test("back restores the log where it was, without a morph", async ({ page }) => 
 
 	await page.goBack()
 	await expect(page).toHaveURL((url) => url.pathname === "/", { timeout: 30_000 })
-	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrolled - 60)
+	// (as long as the URL was given: on a loaded machine the log is still rendering when it changes)
+	await expect
+		.poll(() => page.evaluate(() => window.scrollY), { timeout: 30_000 })
+		.toBeGreaterThan(scrolled - 60)
 	await expect(page.locator("main")).toHaveCSS("opacity", "1")
 	// (the log coming back is no session arriving: nothing flew for it)
 	await expectFlights(page)

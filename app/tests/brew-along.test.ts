@@ -366,6 +366,52 @@ test.describe("brew table", () => {
 		await expect.poll(async () => (await heard()).struck).toBeGreaterThan(0)
 	})
 
+	test("a steep picked up after a reload chimes once the page is touched", async ({ page }) => {
+		await page.addInitScript(() => {
+			const heard = { contexts: 0, struck: 0 }
+			;(window as unknown as { __heard: typeof heard }).__heard = heard
+			const Real = window.AudioContext
+			window.AudioContext = class extends Real {
+				constructor(options?: AudioContextOptions) {
+					super(options)
+					heard.contexts++
+				}
+				createOscillator() {
+					heard.struck++
+					return super.createOscillator()
+				}
+			}
+		})
+		const heard = () =>
+			page.evaluate(
+				() => (window as unknown as { __heard: { contexts: number; struck: number } }).__heard
+			)
+		await page.goto(SESSION)
+		const chip = page.locator('[data-recording-key="brew-chip"]')
+		await chip.click()
+		const table = page.getByRole("dialog", { name: /Brew along/ })
+		await expect(table).toBeVisible()
+		// a steep long enough that a slow reload doesn't outlast it
+		for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight")
+		await expect(table.locator('[data-recording-key="brew-clock"]')).toHaveAttribute(
+			"aria-label",
+			"1:00 planned"
+		)
+		await page.keyboard.press("Space")
+		await expect(table.getByRole("heading", { name: "Steep 1" })).toBeVisible()
+
+		// the reloaded page has had no gesture: it keeps time, and has made nothing to play
+		await page.reload()
+		await expect(chip).toContainText("steep 1")
+		expect(await heard()).toEqual({ contexts: 0, struck: 0 })
+
+		// reopening the table is one: the audio starts and the steep's chime is struck
+		await chip.click()
+		await expect(table).toBeVisible()
+		await expect.poll(async () => (await heard()).contexts).toBe(1)
+		await expect.poll(async () => (await heard()).struck).toBeGreaterThan(0)
+	})
+
 	test("is reachable from the command bar and leaves typing alone", async ({ page }) => {
 		await page.goto(SESSION)
 		// the chip arrives with the session's state: the page is hydrated and listening

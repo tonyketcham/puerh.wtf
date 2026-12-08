@@ -132,6 +132,18 @@ export default function BrewHost() {
 	// even in a tab whose timers have been throttled
 	const steeping = state?.phase === "steeping"
 	const pouredAt = state?.pouredAt ?? null
+	// a brew picked up after a reload is steeping with nothing to play it: a browser starts audio
+	// only from a gesture, so the first one on the page (the chip, B, any key) starts it, and the
+	// effect below then puts this steep's chime on the audio clock
+	useEffect(() => {
+		if (!steeping || !sound || audible) return
+		window.addEventListener("pointerdown", wake, true)
+		window.addEventListener("keydown", wake, true)
+		return () => {
+			window.removeEventListener("pointerdown", wake, true)
+			window.removeEventListener("keydown", wake, true)
+		}
+	}, [steeping, sound, audible, wake])
 	useEffect(() => {
 		if (!steeping || pouredAt == null || !audible || !sound) return
 		const left = planned - (Date.now() - pouredAt) / 1000
