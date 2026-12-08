@@ -12,7 +12,7 @@ import EntityPeekHost from "@/lib/components/entity/peek/EntityPeekHost"
 import AuthoringMount from "@/lib/authoring/AuthoringMount"
 import ScrollReset from "@/lib/components/ScrollReset"
 import { getEntityDetails } from "@/lib/entityDetails.server"
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/siteMetadata"
+import { shareCard, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/siteMetadata"
 
 const inter = Inter({
 	subsets: ["latin"],
@@ -29,14 +29,23 @@ const rock3d = localFont({
 	variable: "--font-rock-3d",
 })
 
-// Defaults for routes without their own metadata. No canonical here: it would point every
-// such route (the 404 among them) at the homepage. Pages build theirs with pageMetadata().
+// Defaults for routes without their own metadata, the site's share card among them. No canonical
+// here: it would point every such route (the 404 among them) at the homepage. Pages build theirs
+// with pageMetadata().
+const siteCard = shareCard()
 export const metadata: Metadata = {
 	metadataBase: new URL(SITE_URL),
 	title: SITE_TITLE,
 	description: SITE_DESCRIPTION,
-	openGraph: { title: SITE_TITLE, description: SITE_DESCRIPTION, siteName: SITE_NAME, locale: "en_US", type: "website" },
-	twitter: { card: "summary", title: SITE_TITLE, description: SITE_DESCRIPTION },
+	openGraph: {
+		title: SITE_TITLE,
+		description: SITE_DESCRIPTION,
+		siteName: SITE_NAME,
+		locale: "en_US",
+		type: "website",
+		images: [siteCard],
+	},
+	twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION, images: [siteCard] },
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

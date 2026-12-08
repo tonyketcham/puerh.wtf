@@ -11,6 +11,7 @@
 		"codegen": "flatbread codegen",
 		"liquor": "node scripts/liquor-colors.mjs",
 		"depth": "node scripts/depth-maps.mjs",
+		"cards": "node scripts/share-cards.mjs",
 		"perf:interaction": "node scripts/explorer-perf.mjs",
 		"geo": "node scripts/geo/build.mjs",
 		"geo:check": "node scripts/geo/check.mjs",

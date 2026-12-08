@@ -1,0 +1,88 @@
+/*
+  Share cards (see ShareCard.tsx). Plain CSS for what utilities can't say: a font face, the
+  sheet's ground and inks, and what a sheet gives up to keep its title large.
+*/
+
+/* Origin hanzi: the maps' own subset of Noto Sans SC (scripts/geo, public/fonts). The card only
+   sets a name in it when maps-manifest.json lists every glyph (model.ts), so nothing falls back. */
+@font-face {
+	font-family: "Share Card SC";
+	src: url("/fonts/origins-sc.woff2") format("woff2");
+	font-weight: 400;
+	font-style: normal;
+	font-display: block;
+}
+
+.share-card {
+	/* the sheet's inks: the site's cream in place of screen white (Tailwind's white utilities all
+	   read --color-white, as on the site's surfaces), and the wrappers' print red */
+	--color-white: #f6efe0;
+	--card-ink: 246 239 224;
+	/* the site's ground, as body sets it: the grain photograph under a veil of the fill */
+	background-color: #121012;
+	background-image: linear-gradient(rgb(18 16 18 / 0.94), rgb(18 16 18 / 0.94)), url("/textures/grain.webp");
+	background-size: auto, 256px 256px;
+	color: #f6efe0;
+	/* x of the figure's left edge; the label and spec strip end a gutter short of it */
+	--fl: var(--figure-left);
+}
+
+.share-card-hanzi {
+	font-family: "Share Card SC", var(--font-fira-code), monospace;
+}
+
+.share-card-hanzi-column {
+	font-size: var(--hanzi-size);
+}
+
+.share-card-figure-compact {
+	display: none;
+}
+
+/*
+  What a sheet gives up so its title stays at or above the floor. FitTitle steps data-yield from
+  0 and stops at the first step where the title clears it. The tea's name is the point of the
+  card, so decoration goes first and the tea's own words last:
+
+    0  nothing
+    1  a narrower hanzi column
+    2  ... and a smaller figure (the radar drawn smaller, the photo cropped narrower)
+    3  no hanzi column
+    4  ... and the excerpt held to two lines
+    5  ... to one line
+    6  ... no excerpt
+
+  Keep the count in step with YIELD_LEVELS in FitTitle.tsx.
+*/
+.share-card:is([data-yield="1"], [data-yield="2"]) .share-card-hanzi-column {
+	font-size: min(var(--hanzi-size), 56px);
+}
+
+.share-card:is([data-yield="2"], [data-yield="3"], [data-yield="4"], [data-yield="5"], [data-yield="6"]) {
+	--fl: var(--figure-left-compact);
+}
+.share-card:is([data-yield="2"], [data-yield="3"], [data-yield="4"], [data-yield="5"], [data-yield="6"])
+	.share-card-figure-full {
+	display: none;
+}
+.share-card:is([data-yield="2"], [data-yield="3"], [data-yield="4"], [data-yield="5"], [data-yield="6"])
+	.share-card-figure-compact {
+	display: block;
+}
+
+.share-card:is([data-yield="3"], [data-yield="4"], [data-yield="5"], [data-yield="6"]) .share-card-hanzi-column {
+	display: none;
+}
+
+.share-card:is([data-yield="4"], [data-yield="5"]) .share-card-excerpt {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+}
+.share-card[data-yield="5"] .share-card-excerpt {
+	-webkit-line-clamp: 1;
+}
+.share-card[data-yield="6"] .share-card-excerpt {
+	display: none;
+}
