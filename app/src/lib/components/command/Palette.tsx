@@ -27,6 +27,7 @@ import {
 	type CommandBarScope,
 } from "@/lib/store/sessionAtom"
 import { requestSteepAtom } from "@/lib/components/session/readingState"
+import { morphIntoSession } from "@/lib/components/entity/page/viewTransition"
 import {
 	facetOpens,
 	parsePrefix,
@@ -318,7 +319,17 @@ export default function Palette({
 	const openTea = useCallback(
 		(tea: TeaEntry, hash = "") => {
 			remember({ kind: "tea", id: tea.slug })
-			navigate(buildLink(tea.session) + hash)
+			const href = buildLink(tea.session)
+			// the picked row's name grows into the session's title. Not for a #steep link, which
+			// opens mid-page, nor for a roll of the dice, which has no row to grow from.
+			if (!hash) {
+				morphIntoSession(
+					tea.slug,
+					href,
+					listRef.current?.querySelector('[aria-selected="true"] [data-morph-title]')
+				)
+			}
+			navigate(href + hash)
 		},
 		[navigate, remember]
 	)

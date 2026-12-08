@@ -1,5 +1,5 @@
 import ResponsiveImage from "@/lib/components/ResponsiveImage"
-import Link from "next/link"
+import SessionLink from "@/lib/components/session/SessionLink"
 import type { CSSProperties, ReactNode } from "react"
 import type { ExplorerSession, SessionPreviewWithFeatureImage } from "../types/session"
 import { buildLink } from "../utils/BuildLinkToGivenCollectionNode"
@@ -18,6 +18,7 @@ import { cn } from "../utils/cn"
 import { radarAccent } from "./dataviz/radar/geometry"
 import MiniRadar from "./dataviz/radar/MiniRadar"
 import { TapedCard } from "./TornTape"
+import { depthMapOf } from "@/lib/depthMaps"
 
 /**
  * Server component. Ages are computed here, once, from `now` (build/request time on the server)
@@ -132,7 +133,9 @@ export default function SessionCard({
 				curl: Math.round(curl * 1000) / 1000,
 			}}
 		>
-			<Link
+			{/* its title grows into the session's, its photo into the session's cube (SessionLink) */}
+			<SessionLink
+				slug={session._slug}
 				href={buildLink(session)}
 				className={cn(
 					"@container relative z-0 block overflow-hidden rounded-xl bg-[#171517] outline-none focus-visible:ring-1 focus-visible:ring-[rgb(var(--liquor-text-rgb)/0.7)]",
@@ -146,7 +149,7 @@ export default function SessionCard({
 				) : (
 					<TileLayout {...props} />
 				)}
-			</Link>
+			</SessionLink>
 		</TapedCard>
 	)
 }
@@ -322,7 +325,13 @@ function Specs({
 
 function Photo({ m, className }: { m: Model; className?: string }) {
 	return (
-		<div className={cn("relative overflow-hidden border-white/[0.07]", className)}>
+		<div
+			className={cn("relative overflow-hidden border-white/[0.07]", className)}
+			// the thumbnail that is carried into the session's cube (SessionLink, imageMorph.ts), and
+			// the map of its depth, when it has one: with it, it crosses as a cloud of points
+			data-morph-photo={m.photo ? "" : undefined}
+			data-morph-depth={depthMapOf(m.photo?.image)}
+		>
 			{m.photo ? (
 				<ResponsiveImage
 				sizes="(min-width: 1280px) 40vw, (min-width: 768px) 50vw, 100vw"
@@ -342,6 +351,7 @@ function Photo({ m, className }: { m: Model; className?: string }) {
 			{/* the liquor, as a strip pulled along the photo's foot */}
 			<span
 				aria-hidden
+				data-morph-over
 				className="absolute inset-x-0 bottom-0 h-[3px] bg-[var(--liquor)] origin-left scale-x-[0.18] transition-transform duration-500 ease-out group-hover:scale-x-100"
 			/>
 		</div>
@@ -360,6 +370,8 @@ function YearTag({
 	return (
 		<span
 			aria-hidden
+			// stands in front of the photo: the morph's overlay stays open over it at first (imageMorph.ts)
+			data-morph-over
 			className={cn(
 				"absolute z-10 px-1.5 pt-1 pb-0.5 leading-none rounded-[3px] border border-[rgb(var(--liquor-text-rgb)/0.35)] bg-[#121012] font-rock-3d text-[var(--liquor-text)] pointer-events-none select-none shadow-[0_2px_8px_rgb(0_0_0/0.6)] transition-transform duration-300 ease-out group-hover:-translate-y-0.5",
 				className
@@ -418,6 +430,7 @@ function Note({ note }: { note?: string | null }) {
 function Title({ session, className }: { session: CardSession; className?: string }) {
 	return (
 		<h3
+			data-morph-title
 			className={cn(
 				"text-white/85 transition-colors duration-200 group-hover:text-[var(--liquor-text)] group-has-[:focus-visible]:text-[var(--liquor-text)]",
 				className

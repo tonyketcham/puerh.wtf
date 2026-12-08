@@ -20,6 +20,34 @@
   transition: only useMorphClick starts one.)
 */
 
+/* ---------------------------------------------------------------------------------------------
+   Into a session (viewTransition.ts, morphIntoSession). Not a view transition: nothing of it is a
+   ::view-transition pseudo-element, and that file says why. Its order and timing live there too
+   (CASCADE), because they are animated from there: on the compositor's clock, which a stylesheet
+   animation of a page this heavy does not keep.
+   --------------------------------------------------------------------------------------------- */
+
+/* the copy of the session's title that flies in from the clicked name: over the Explorer, its
+   drawer and the command bar, wherever the name was */
+.session-title-flight {
+	position: fixed;
+	z-index: 100;
+	margin: 0;
+	max-width: none;
+	pointer-events: none;
+	transform-origin: 0 0;
+	will-change: transform;
+}
+
+/* the cube growing out of a photo that has landed as its front face (SessionCarousel): its
+   wireframe is not there while it is held, and comes up as it grows */
+[data-emerge="held"] [data-cube-wire] {
+	opacity: 0;
+}
+[data-emerge="out"] [data-cube-wire] {
+	transition: opacity 320ms ease-out;
+}
+
 /* reduced motion: no morphs or lifts, an opacity cross-fade only */
 @media (prefers-reduced-motion: reduce) {
 	::view-transition-group(*) {
