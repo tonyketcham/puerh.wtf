@@ -115,7 +115,8 @@ export const COLLECTIONS = [
 				],
 			},
 			text("purchase_link", "Purchase link"),
-			number("rating", "Preference rating", { min: 0, max: 100, step: 0.5 }),
+			// -1 is the stored mark of a session that was not rated (sessionScores.ts)
+			number("rating", "Preference rating", { min: -1, max: 100, step: 0.5 }),
 			object("brewing", "Brewing", [
 				number("temperature", "Water temperature (°F)", {
 					min: 0,
@@ -230,7 +231,7 @@ export const COLLECTIONS = [
 		fields: [
 			...identity,
 			text("hanzi", "Hanzi"),
-			select("kind", "Shape", ["gaiwan", "teapot", "shiboridashi", "chawan"]),
+			select("kind", "Shape", ["gaiwan", "teapot", "shiboridashi", "chawan", "beaker"]),
 			text("material", "Material"),
 			number("volume_ml", "Volume (mL)", { min: 0 }),
 			image,

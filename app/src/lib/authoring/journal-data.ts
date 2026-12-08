@@ -100,7 +100,8 @@ export function journalSession(
 		season_note: data.season_note ?? null,
 		elevation: data.elevation ?? null,
 		aging_conditions: data.aging_conditions ?? null,
-		rating: number(data.rating) ?? 0,
+		// (blank is unscored, not a score of nothing: sessionScores.ts)
+		rating: number(data.rating) ?? -1,
 		purchase_link: data.purchase_link ?? null,
 		picking: data.picking ?? null,
 		notes: Object.fromEntries(NOTE_STAGES.map((key) => [key, string(object(data.notes)[key])])),
@@ -109,7 +110,7 @@ export function journalSession(
 				key,
 				{
 					start: number(object(object(data.flavor_axes)[key]).start) ?? 0,
-					finish: number(object(object(data.flavor_axes)[key]).finish) ?? 0,
+					finish: number(object(object(data.flavor_axes)[key]).finish),
 				},
 			])
 		),
