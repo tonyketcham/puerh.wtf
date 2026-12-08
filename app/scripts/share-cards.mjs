@@ -452,6 +452,8 @@ async function main() {
 
 		if (args.check) {
 			console.log(stale ? `share cards: ${stale} of ${cards.length} out of date. Run \`pnpm cards\`.` : `share cards: all ${cards.length} up to date`)
+			// set here: this return skips everything after the finally below
+			if (stale) process.exitCode = 1
 			return
 		}
 
@@ -487,7 +489,6 @@ async function main() {
 		await browser.close()
 		await server.stop()
 	}
-	if (args.check && stale) process.exitCode = 1
 }
 
 main().catch((error) => {
