@@ -271,6 +271,16 @@ test("the shared editable schema accepts the complete checked-in catalog without
 	expect(issues).toEqual([])
 })
 
+test("an unscored session stays editable: its rating of -1 is in range, and less is not", () => {
+	const rated = (rating: number) => {
+		const doc = document("tastings", "unscored", "rating: " + rating + "\n")
+		return validateDocument(doc, [doc]).filter((issue) => issue.field === "rating")
+	}
+	expect(rated(-1)).toEqual([])
+	expect(rated(72.5)).toEqual([])
+	expect(rated(-2)).toHaveLength(1)
+})
+
 test("retained pushed media stays available for preview without being uploaded in a note-only update", () => {
 	const original = document(
 		"vendors",

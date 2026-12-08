@@ -24,6 +24,9 @@ const object = (value: unknown): Record<string, unknown> =>
 const axisLabel = (axis: string) => axis.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())
 const axisValue = (value: unknown) =>
 	typeof value === "number" && Number.isFinite(value) ? Math.min(10, Math.max(0, value)) : 0
+/** A finish that was not scored stays missing: it is not a finish of nothing. */
+const finishValue = (value: unknown) =>
+	typeof value === "number" && Number.isFinite(value) ? axisValue(value) : null
 
 export function FlavorEditor({
 	value,
@@ -42,11 +45,22 @@ export function FlavorEditor({
 			axis,
 			{
 				start: axisValue(object(source[axis]).start),
-				finish: axisValue(object(source[axis]).finish),
+				finish: finishValue(object(source[axis]).finish),
 			},
 		])
 	)
 	if (dragValue) data[dragValue.axis] = { ...data[dragValue.axis], [stage]: dragValue.value }
+	// With no finish scored the chart draws the one profile. Once any axis has one, the finish is
+	// being drawn: the axes not yet given a value sit where the tea opened until they are.
+	const finishing = AXIS_FIELDS.some((axis) => data[axis].finish != null)
+	const drawn: RadarAxisData = finishing
+		? Object.fromEntries(
+				AXIS_FIELDS.map((axis) => [
+					axis,
+					{ start: data[axis].start, finish: data[axis].finish ?? data[axis].start },
+				])
+			)
+		: data
 	const updateAxis = (axis: string, next: number | undefined) =>
 		onChange({ ...source, [axis]: { ...object(source[axis]), [stage]: next } })
 	return (
@@ -75,7 +89,7 @@ export function FlavorEditor({
 					Shape the tea as it opens and as it leaves. Drag a point, or choose a flavor below.
 				</p>
 				<div className="cms-flavor-chart">
-					<RadarChart data={data} phase={phase} recordingKey="editor-flavor" />
+					<RadarChart data={drawn} phase={phase} recordingKey="editor-flavor" />
 					<svg
 						className="cms-flavor-handles"
 						viewBox={`0 0 ${VIEWBOX} ${VIEWBOX}`}
