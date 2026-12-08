@@ -80,6 +80,23 @@ export interface VesselModel {
 	dims: { diameter: number; height: number }
 	/** cavity volume in ml at the brim, after scaling */
 	capacity: number | null
+	/** the cavity itself, for anything that fills it (the brew table's liquor) */
+	cavity?: Cavity | null
+}
+
+/** A point on a cavity wall, in the r–z half plane (model mm). */
+export interface WallPoint {
+	r: number
+	z: number
+}
+
+/** The hollow a vessel holds its liquor in: the wall from the floor up to the brim. */
+export interface Cavity {
+	/** ascending in z, floor first, ending at the brim */
+	wall: WallPoint[]
+	brim: number
+	/** the axis the wall is spun about (x, y) */
+	axis: [number, number]
 }
 
 const TAU = Math.PI * 2
@@ -552,6 +569,91 @@ export function cavityVolume(samples: ProfileSample[], brim: number): number {
 		v += (Math.PI * (z1 - z0) * (a.r * a.r + a.r * rb + rb * rb)) / 3
 	}
 	return v
+}
+
+/**
+ * The cavity wall of a profile (its samples marked `inner`), floor first, cut off at `brim` and
+ * scaled by `k`: the same slices cavityVolume integrates, kept so a fill can be levelled in them.
+ */
+export function cavityWall(samples: ProfileSample[], brim: number, k = 1): WallPoint[] {
+	const inner = samples.filter((s) => s.inner).sort((a, b) => a.z - b.z)
+	const wall: WallPoint[] = []
+	for (let i = 0; i < inner.length; i++) {
+		const s = inner[i]
+		if (s.z <= brim) {
+			wall.push({ r: s.r * k, z: s.z * k })
+			continue
+		}
+		// the slice that crosses the brim ends on it
+		const a = inner[i - 1]
+		if (a && a.z < brim) {
+			const f = (brim - a.z) / Math.max(1e-9, s.z - a.z)
+			wall.push({ r: (a.r + (s.r - a.r) * f) * k, z: brim * k })
+		}
+		break
+	}
+	return wall
+}
+
+/** Radius of a cavity wall at height z (clamped to its floor and brim). */
+export function wallRadius(wall: WallPoint[], z: number): number {
+	if (!wall.length) return 0
+	if (z <= wall[0].z) return wall[0].r
+	for (let i = 1; i < wall.length; i++) {
+		const b = wall[i]
+		if (b.z >= z) {
+			const a = wall[i - 1]
+			return a.r + ((b.r - a.r) * (z - a.z)) / Math.max(1e-9, b.z - a.z)
+		}
+	}
+	return wall[wall.length - 1].r
+}
+
+const frustum = (h: number, ra: number, rb: number) => (Math.PI * h * (ra * ra + ra * rb + rb * rb)) / 3
+
+/** Volume (mm³) a cavity wall holds when filled to height `level`. */
+export function wallVolume(wall: WallPoint[], level: number): number {
+	let v = 0
+	for (let i = 1; i < wall.length; i++) {
+		const a = wall[i - 1]
+		const b = wall[i]
+		const z1 = Math.min(b.z, level)
+		if (z1 <= a.z) continue
+		const f = (z1 - a.z) / Math.max(1e-9, b.z - a.z)
+		v += frustum(z1 - a.z, a.r, a.r + (b.r - a.r) * f)
+	}
+	return v
+}
+
+/**
+ * The height a volume (mm³) stands at in a cavity: wallVolume's inverse. Walks the slices to the
+ * one the surface is in, then bisects within it (a frustum's volume is a cubic in its height).
+ * Clamped to the floor and the brim.
+ */
+export function levelForVolume(wall: WallPoint[], mm3: number): number {
+	if (!wall.length) return 0
+	if (mm3 <= 0) return wall[0].z
+	let left = mm3
+	for (let i = 1; i < wall.length; i++) {
+		const a = wall[i - 1]
+		const b = wall[i]
+		const h = b.z - a.z
+		if (h <= 0) continue
+		const full = frustum(h, a.r, b.r)
+		if (left > full) {
+			left -= full
+			continue
+		}
+		let lo = 0
+		let hi = h
+		for (let k = 0; k < 28; k++) {
+			const mid = (lo + hi) / 2
+			if (frustum(mid, a.r, a.r + ((b.r - a.r) * mid) / h) < left) lo = mid
+			else hi = mid
+		}
+		return a.z + (lo + hi) / 2
+	}
+	return wall[wall.length - 1].z
 }
 
 export function scaleSamples(samples: ProfileSample[], k: number): ProfileSample[] {

@@ -18,8 +18,22 @@ test.describe("Home page teaware drawing", () => {
 		await page.goto("/")
 		const fig = page.locator("[data-recording-key=teaware-drawing]")
 		const canvas = fig.locator("canvas")
-		await expect(fig.getByRole("tab")).toHaveCount(5)
+		await expect(fig.getByRole("tab")).toHaveCount(7)
 		await expect.poll(() => inked(canvas)).toBeGreaterThan(2000)
+
+		// the pots and the shiboridashi drawn from later sessions
+		for (const [tab, title, slug, ml] of [
+			["zitao xishi", "Jianshui Zitao Xishi", "jianshui-zitao-xishi", "110 ml"],
+			["shiboridashi", "Glazed Shiboridashi", "glazed-shiboridashi", "120 ml"],
+		]) {
+			await fig.getByRole("tab", { name: tab }).click()
+			await expect(fig.getByRole("link", { name: title })).toHaveAttribute(
+				"href",
+				new RegExp(`^/teaware/${slug}/?$`)
+			)
+			await expect(fig.locator("figcaption")).toContainText(ml)
+			await expect.poll(() => inked(canvas)).toBeGreaterThan(2000)
+		}
 
 		await fig.getByRole("tab", { name: "shuiping" }).click()
 		await expect(fig.getByRole("tab", { name: "shuiping" })).toHaveAttribute("aria-selected", "true")

@@ -258,6 +258,8 @@ type SessionMorph = {
 	receding: Animation | null
 	/** the frame around the session (breadcrumb, Properties, status bar) is new too */
 	frame: boolean
+	/** when the click was, by performance.now() */
+	started: number
 	timer: number
 }
 /** A title in flight: the copy, and the real heading it stands in for. */
@@ -447,6 +449,7 @@ export function morphIntoSession(
 		reduce,
 		receding: reduce || !leaving ? null : recede(leaving, lifted ? TAKEOVER_MS : 0),
 		frame: !session,
+		started: now,
 		timer: window.setTimeout(() => {
 			if (sessionMorph !== morph) return
 			sessionMorph = null
@@ -468,6 +471,14 @@ export function sessionTitleMounted(slug: string, title: HTMLElement | null) {
 	if (!morph || morph.slug !== slug) return
 	sessionMorph = null
 	window.clearTimeout(morph.timer)
+	// The wait is held to the clock, not only to its timer: a main thread busy rendering the
+	// session can reach this point before a timer that was already due has had its turn, and a
+	// session that took that long arrives plainly.
+	if (performance.now() - morph.started > WAIT_BUDGET_MS) {
+		stopReceding(morph, false)
+		abortImageMorph()
+		return
+	}
 	stopReceding(morph, true)
 	landFlight()
 

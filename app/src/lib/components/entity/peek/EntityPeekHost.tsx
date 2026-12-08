@@ -25,8 +25,6 @@ import PeekCard from "./PeekCard"
 import { PEEK_CARD_ID, PEEK_SUMMARY_ID } from "./usePeekTrigger"
 
 const CARD_W = 320
-/** before the first content lands, assume a typical card so flip() picks the right side */
-const ESTIMATED_H = 340
 /** clear air between a docked card and its panel's border */
 const DOCK_GAP = 8
 /** viewport margin every placement keeps */
@@ -80,10 +78,10 @@ type Shown = {
  * The one EntityPeek card (plan §3.1), mounted once in the root layout.
  *
  * Floating UI places it against whichever trigger peekAtom names: docked beside the trigger's
- * panel (see dockSide), else below it, flipping above near the viewport edge. Content and position switch in the same render, and the card carries a
- * shared layoutId keyed to the peek's token, so moving to an adjacent trigger morphs this one
- * card (position and size) instead of closing and reopening; scroll-follow updates keep the
- * token and just move. Entering, it springs out of its anchor (scale 0.96 → 1, 4 px).
+ * panel (see dockSide), else below it, flipping above near the viewport edge. Content mounts
+ * hidden until its actual dimensions and font metrics have been used for placement.
+ * Only transforms and opacity animate; the scroll container never participates in layout
+ * projection. Entering, it springs out of its anchor (scale 0.96 → 1, 4 px).
  */
 export default function EntityPeekHost({
 	details = EMPTY_ENTITY_DETAILS,
@@ -100,8 +98,9 @@ export default function EntityPeekHost({
 	const cardRef = useRef<HTMLDivElement>(null)
 	const [shown, setShown] = useState<Shown | null>(null)
 	const [engaged, setEngaged] = useState(false)
-	// while a new target is being placed, the card keeps showing the previous one (then morphs)
-	const open = !!state && !!shown && !shown.closed
+	// Mount the actual content hidden before measuring, rather than positioning an estimate.
+	const open = !!state
+	const renderedState = state ?? shown?.state
 
 	// --- position: content and coordinates land together ------------------------------
 	useLayoutEffect(() => {
@@ -112,7 +111,9 @@ export default function EntityPeekHost({
 		}
 		if (!floating) return
 		let live = true
+		let revision = 0
 		const update = () => {
+			const request = ++revision
 			const anchor = state.anchor
 			if (!anchor.isConnected) return // the trigger's reanchor() takes it from here
 			const dock = dockSide(anchor)
@@ -165,15 +166,16 @@ export default function EntityPeekHost({
 							hide({ strategy: "referenceHidden" }),
 					  ],
 			}).then(({ x, y, placement, middlewareData }) => {
-				if (!live) return
+				if (!live || request !== revision) return
 				const rect = anchor.getBoundingClientRect()
 				const side = placement.split("-")[0]
 				const origin =
 					side === "left" || side === "right"
 						? `${side === "left" ? CARD_W : 0}px ${Math.max(0, rect.top + rect.height / 2 - y)}px`
-						: `${Math.min(CARD_W - 12, Math.max(12, rect.left + Math.min(rect.width / 2, 28) - x))}px ${
-								side === "bottom" ? "0px" : "100%"
-						  }`
+						: `${Math.min(
+								CARD_W - 12,
+								Math.max(12, rect.left + Math.min(rect.width / 2, 28) - x)
+						  )}px ${side === "bottom" ? "0px" : "100%"}`
 				const hidden = !!middlewareData.hide?.referenceHidden
 				setShown((prev) =>
 					prev &&
@@ -194,10 +196,15 @@ export default function EntityPeekHost({
 				)
 			})
 		}
-		const stop = autoUpdate(state.anchor, floating, update, { animationFrame: false })
+		// Hidden content loads its fonts too; wait for final text metrics before revealing it.
+		floating.getBoundingClientRect()
+		let stop: (() => void) | undefined
+		void document.fonts.ready.then(() => {
+			if (live) stop = autoUpdate(state.anchor, floating, update, { animationFrame: false })
+		})
 		return () => {
 			live = false
-			stop()
+			stop?.()
 		}
 	}, [state])
 
@@ -249,7 +256,7 @@ export default function EntityPeekHost({
 
 	// pinned from the keyboard (`p`): take focus to the first action
 	useEffect(() => {
-		if (!open || !state?.focusCard) return
+		if (!open || !state?.focusCard || shown?.state !== state) return
 		const id = requestAnimationFrame(() => {
 			cardRef.current
 				?.querySelector<HTMLElement>("a[href]:not([data-skip-focus]),button:not([disabled])")
@@ -257,21 +264,21 @@ export default function EntityPeekHost({
 			peek.focused()
 		})
 		return () => cancelAnimationFrame(id)
-	}, [open, state, peek])
+	}, [open, state, shown, peek])
 
 	useEffect(() => {
 		if (!state) setEngaged(false)
 	}, [state])
 
-	const target = shown?.state.target
+	const target = renderedState?.target
 	const model = useMemo(() => (target ? buildPeekModel(index, target) : null), [index, target])
 
 	// enter from the side it grew out of: down from a trigger above, out from a docked panel edge
 	const side = shown?.placement.split("-")[0] ?? "bottom"
 	const enterFrom =
 		side === "left" ? { x: 4 } : side === "right" ? { x: -4 } : { y: side === "bottom" ? -4 : 4 }
-	const visible = open && !shown!.hidden
-	const pinned = !!shown?.state.pinned
+	const visible = !!state && shown?.state === state && !shown.closed && !shown.hidden
+	const pinned = !!renderedState?.pinned
 
 	return (
 		<FloatingPortal>
@@ -284,15 +291,14 @@ export default function EntityPeekHost({
 						top: shown?.y ?? 0,
 						left: shown?.x ?? 0,
 						width: CARD_W,
-						minHeight: open ? undefined : ESTIMATED_H,
 						zIndex: 60,
 						pointerEvents: visible ? "auto" : "none",
-						visibility: shown?.hidden ? "hidden" : undefined,
+						visibility: visible || (!state && shown && !shown.hidden) ? "visible" : "hidden",
 					} as CSSProperties
 				}
 			>
-				{/* wait: an exiting card and a quick reopen never both hold the id and layoutId */}
-				<AnimatePresence mode="wait">
+				{/* A stable key lets quick reopen cancel the exit without duplicating the dialog. */}
+				<AnimatePresence>
 					{open && model && (
 						<motion.div
 							key="peek"
@@ -304,10 +310,8 @@ export default function EntityPeekHost({
 							data-recording-key="entity-peek"
 							data-peek-kind={model.target.kind}
 							data-pinned={pinned || undefined}
-							layoutId="entity-peek"
-							layoutDependency={shown!.state.token}
 							initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, ...enterFrom }}
-							animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+							animate={visible ? { opacity: 1, scale: 1, x: 0, y: 0 } : { opacity: 0 }}
 							exit={
 								reduce
 									? { opacity: 0, transition: { duration: 0.12 } }
@@ -316,11 +320,11 @@ export default function EntityPeekHost({
 							transition={{
 								...SPRING,
 								opacity: { duration: 0.14 },
-								layout: reduce ? { duration: 0 } : SPRING,
 							}}
 							style={{
 								borderRadius: 8,
-								transformOrigin: shown!.origin,
+								transformOrigin: shown?.origin,
+								scrollbarGutter: "stable",
 							}}
 							onPointerEnter={(e) => {
 								if (e.pointerType !== "mouse") return
@@ -335,13 +339,16 @@ export default function EntityPeekHost({
 							onFocus={() => peek.hold()}
 							onBlur={(e) => {
 								const next = e.relatedTarget as Node | null
-								if (next && (e.currentTarget.contains(next) || shown!.state.anchor.contains(next)))
+								if (
+									next &&
+									(e.currentTarget.contains(next) || renderedState!.anchor.contains(next))
+								)
 									return
 								peek.leave()
 							}}
 							onKeyDown={(e) => {
 								if (e.key === "Enter" && e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey) {
-									if (peek.filter(shown!.state.target)) e.preventDefault()
+									if (peek.filter(renderedState!.target)) e.preventDefault()
 								}
 							}}
 							className="relative overflow-x-hidden overflow-y-auto max-h-[var(--peek-max-h,80vh)] overscroll-contain font-fira-code text-white surface-card"
@@ -352,10 +359,9 @@ export default function EntityPeekHost({
 									model.stats.count === 1 ? "session" : "sessions"
 								}`}
 							</span>
-							<AnimatePresence mode="popLayout" initial={false}>
+							<>
 								<motion.div
 									key={peekId(model.target)}
-									layout="position"
 									initial={{ opacity: 0 }}
 									animate={{ opacity: 1 }}
 									exit={{ opacity: 0 }}
@@ -363,14 +369,14 @@ export default function EntityPeekHost({
 								>
 									<PeekCard
 										model={model}
-										state={shown!.state}
+										state={renderedState!}
 										index={index}
 										details={details}
 										peek={peek}
 										engaged={engaged}
 									/>
 								</motion.div>
-							</AnimatePresence>
+							</>
 						</motion.div>
 					)}
 				</AnimatePresence>

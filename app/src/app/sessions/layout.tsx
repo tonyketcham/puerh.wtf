@@ -2,6 +2,7 @@ import SessionProperties from "@/lib/components/SessionProperties"
 import StatusBar from "@/lib/components/session/StatusBar"
 import SessionBreadcrumb from "@/lib/components/session/SessionBreadcrumb"
 import EditorFrame from "@/lib/components/containers/EditorFrame"
+import BrewHost from "@/lib/components/brew/BrewHost"
 import type { PropsWithChildren } from "react"
 // the copy of a session's title that flies in from the name that was clicked (viewTransition.ts)
 import "@/lib/components/entity/page/transitions.css"
@@ -17,6 +18,8 @@ export default async function SessionLayout({ children }: PropsWithChildren) {
 			</EditorFrame>
 
 			<StatusBar />
+			{/* the brew table: this session's brew as a live timer (B, or the status bar's chip) */}
+			<BrewHost />
 		</div>
 	)
 }

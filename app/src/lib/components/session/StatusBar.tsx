@@ -18,6 +18,7 @@ import { vintageAgeYears } from "@/lib/age"
 import { cn } from "@/lib/utils/cn"
 import { usePlatform } from "@/lib/utils/usePlatform"
 import EntityRef from "@/lib/components/entity/EntityRef"
+import BrewChip from "../brew/BrewChip"
 import SlidingText from "./SlidingText"
 import { requestSteepAtom } from "./readingState"
 
@@ -118,6 +119,8 @@ export default function StatusBar() {
 									</span>
 								)}
 							</Segment>
+
+							<BrewChip />
 
 							{brewParts.length > 0 && (
 								<Segment title="Brewing parameters" className="min-w-0">
