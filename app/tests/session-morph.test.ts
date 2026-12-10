@@ -436,8 +436,10 @@ test("a WebGL context lost in mid-air ends the photo's morph cleanly", async ({ 
 	await card.heading.click()
 	await expectSession(page, card.href, card.title)
 	await expectSettled(page)
-	// the canvas went with its context; the next morph would start again from nothing
-	await expect(page.locator("canvas[data-session-image-morph]")).toHaveCount(0)
+	// The canvas went with its context; the next morph would start again from nothing. A session
+	// link on the new page may already have made the next one, at idle: only that may be here.
+	await expect(page.locator('canvas[data-session-image-morph]:not([data-session-image-morph="idle"])')).toHaveCount(0)
+	expect(await page.locator("canvas[data-session-image-morph]").count()).toBeLessThanOrEqual(1)
 	expect(await probe(page)).toMatchObject({ overlays: 1, transitions: 0 })
 })
 
