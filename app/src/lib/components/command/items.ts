@@ -311,7 +311,7 @@ export function parsePrefix(query: string): { scope: ScopeKind; rest: string } |
 export type CommandId = "cms-enable" | "cms-disable" | "cms-working" | "cms-new" | "cms-edit" | "cms-session" | "brew" | "brew-along" | "compare" | "random" | "clear" | "home" | IndexId
 
 /** The index pages a command opens (plan §2.3): the Explorer's views at full size. */
-export type IndexId = "origins" | "vendors" | "styles" | "cultivars" | "teaware" | "lexicon"
+export type IndexId = "origins" | "vendors" | "styles" | "cultivars" | "teaware" | "lexicon" | "liquor"
 
 export const INDEX_COMMANDS: readonly (CommandDef & { id: IndexId; href: string })[] = [
 	{
@@ -355,6 +355,13 @@ export const INDEX_COMMANDS: readonly (CommandDef & { id: IndexId; href: string 
 		hint: "every flavor word, by axis",
 		aliases: "lexicon flavors words descriptors glossary vocabulary notes index",
 		href: "/lexicon/",
+	},
+	{
+		id: "liquor",
+		label: "Liquor",
+		hint: "every session as a ring, in the tea's color",
+		aliases: "liquor wall colour color cup soup rings section art index",
+		href: "/liquor/",
 	},
 ]
 export type ArgCommand = "brew" | "compare"

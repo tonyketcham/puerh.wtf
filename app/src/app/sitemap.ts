@@ -8,7 +8,7 @@ import { getServerLexicon } from "./lexicon/_components/server"
 
 export const dynamic = "force-static"
 
-const INDEX_PATHS = ["/origins/", "/vendors/", "/styles/", "/cultivars/", "/teaware/", "/lexicon/"]
+const INDEX_PATHS = ["/origins/", "/vendors/", "/styles/", "/cultivars/", "/teaware/", "/lexicon/", "/liquor/"]
 const ENTITY_KINDS: PageKind[] = ["origin", "vendor", "style", "category", "cultivar", "vessel"]
 
 /** Every public page of the export; the authoring and test routes stay out. */
