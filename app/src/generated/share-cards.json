@@ -1,0 +1,219 @@
+{
+	"width": 1200,
+	"height": 630,
+	"cards": {
+		"1988-wuyi": {
+			"hash": "65d6601a2c22fe94"
+		},
+		"1998-river-song": {
+			"hash": "d0044bc854d631d4"
+		},
+		"2000-yi-wu-huang-pian": {
+			"hash": "cf32a978f203e179"
+		},
+		"2000-yiwu-maocha": {
+			"hash": "f31145ed573b4e30"
+		},
+		"2001-big-red-mark-jia-ji": {
+			"hash": "a2bd95270bbc3bf1"
+		},
+		"2003-zhongcha-7532": {
+			"hash": "96c9e8178ad3cf73"
+		},
+		"2005-dayi-7542-batch-504": {
+			"hash": "a8018e54a39775e3"
+		},
+		"2005-old-tree-yiwu-yang-qing-hao": {
+			"hash": "012843d5afa38e0b"
+		},
+		"2006-yang-qing-hao-qixiang": {
+			"hash": "b214bd1194d3acb3"
+		},
+		"2007-repave": {
+			"hash": "2cd01c79d2c20e07"
+		},
+		"2007-yang-qing-hao-huangshan-qizhong": {
+			"hash": "846301561c61fd71"
+		},
+		"2009-jingmai": {
+			"hash": "c846dd6f72d12933"
+		},
+		"2009-yiwu": {
+			"hash": "802db0b9ad5cb9e7"
+		},
+		"2010-dayi-7542": {
+			"hash": "5f8ad5e64da1afdb"
+		},
+		"2010-dry-goosh": {
+			"hash": "77d07d2adef012ad"
+		},
+		"2010-luoshuidong": {
+			"hash": "22216316a39d418b"
+		},
+		"2010-milk-float-nomad": {
+			"hash": "9adaafeff12cc108"
+		},
+		"2011-huang-jin-yun-xiaguan": {
+			"hash": "62e6b99c197a6295"
+		},
+		"2011-xiaguan-jin-se-yin-xiang": {
+			"hash": "3abc4a6b17b0df3e"
+		},
+		"2013-shoumei": {
+			"hash": "e27052cf27790c0a"
+		},
+		"2014-shu-pu-er-nuggets": {
+			"hash": "362bd19e73c4f484"
+		},
+		"2014-zsl-ding-jia-zhai": {
+			"hash": "0ecd16778ac6a721"
+		},
+		"2015-zsl-wa-long": {
+			"hash": "b7faec921a1f0a9d"
+		},
+		"2016-dayi-7542": {
+			"hash": "b1a59a28db44d4b9"
+		},
+		"2016-zsl-mang-zhi-autumn": {
+			"hash": "a1e5ca96c418c16d"
+		},
+		"2018-camphor-lao-cha-tou": {
+			"hash": "36b65ff305482281"
+		},
+		"2018-purple-lemon-sheng": {
+			"hash": "3fe5bb060cc6d84a"
+		},
+		"2018-waffles": {
+			"hash": "82c16da96b637a0d"
+		},
+		"2018-wildwood": {
+			"hash": "a34c2982f90a5b7d"
+		},
+		"2018-zsl-yi-shan-mo": {
+			"hash": "12cb0609118bd506"
+		},
+		"2019-asamiya-black": {
+			"hash": "f015bdeef98afdc2"
+		},
+		"2019-canopy-flasher": {
+			"hash": "159c4888c61b62d3"
+		},
+		"2019-dripd-obitters": {
+			"hash": "62680a0cf3198a88"
+		},
+		"2019-if-youre-reading-this": {
+			"hash": "7a89178fd12ca4e5"
+		},
+		"2019-liu-bao": {
+			"hash": "0315fdc5e0dadb04"
+		},
+		"2019-midnight-sun": {
+			"hash": "fb075608f5851b2b"
+		},
+		"2019-sour-sap": {
+			"hash": "dfa084e5b96d40c4"
+		},
+		"2019-yiwu-gouyoulin": {
+			"hash": "42f9cd6776ec9e88"
+		},
+		"2020-daily-jinjunmei": {
+			"hash": "ff284132c33012f2"
+		},
+		"2020-diamond-peak": {
+			"hash": "ee9434d424bf455e"
+		},
+		"2020-ecce-puer": {
+			"hash": "57196adb5d3ee956"
+		},
+		"2020-florist-lapsang": {
+			"hash": "ae04e36b55d8a7d1"
+		},
+		"2020-fur-peak": {
+			"hash": "ea94ea9ff82105a9"
+		},
+		"2020-gapu-sheng-cha-gaba-pu": {
+			"hash": "03e62f1c58f4a195"
+		},
+		"2020-horse-girl-clique": {
+			"hash": "1e5c8f86ecadd8f3"
+		},
+		"2020-hot-brandy": {
+			"hash": "76fc5cc5a0be742a"
+		},
+		"2020-imperial-grade-laoshan-green-from-shandong": {
+			"hash": "0bdd1d3ce2ad2279"
+		},
+		"2020-imperial-green": {
+			"hash": "74a3d40447e9c8c6"
+		},
+		"2020-jin-mu-dan": {
+			"hash": "4bfb7425fae07ada"
+		},
+		"2020-king-of-duck-shit-aroma": {
+			"hash": "0322720c243e5da3"
+		},
+		"2020-masters-matcha": {
+			"hash": "e2ee4d46d3115b05"
+		},
+		"2020-moon-bear-white": {
+			"hash": "999961f570bf2422"
+		},
+		"2020-mori-machi-dark": {
+			"hash": "a44d3a63f687f790"
+		},
+		"2020-paradise-snapper": {
+			"hash": "c7ea14005af1948d"
+		},
+		"2020-planetary-shark-feed": {
+			"hash": "21f4c3de0f435a4e"
+		},
+		"2020-silver-needles-white-tea-of-feng-qing": {
+			"hash": "0e841a9f00e36b3d"
+		},
+		"2020-snoozefest": {
+			"hash": "e138f7c530d19397"
+		},
+		"2020-stone-milk": {
+			"hash": "0fea808536376c9e"
+		},
+		"2020-suan-zao-shu": {
+			"hash": "997b79b30373f8b3"
+		},
+		"2020-tai-ping-hou-kui-green-tea-from-anhui": {
+			"hash": "71e4e4a0a4a9139a"
+		},
+		"2020-tie-guan-yin-old-style": {
+			"hash": "73e6c465e53c284d"
+		},
+		"2020-tub-highness": {
+			"hash": "4d53626cc460ba2f"
+		},
+		"2020-vesper-chan-full-body-tea-from-yiwu": {
+			"hash": "5e4a0e000c881662"
+		},
+		"2020-waffles": {
+			"hash": "385a2f6875eeb7d0"
+		},
+		"2020-wild-crassicolumna-sheng-puer": {
+			"hash": "c10616f22235bcb6"
+		},
+		"2021-hou-gu-monkey-valley": {
+			"hash": "078acd6fc916321a"
+		},
+		"2021-jingmai-miyun": {
+			"hash": "2c72893c7733c627"
+		},
+		"2021-snoozefest": {
+			"hash": "7c7c6f1d2c530f61"
+		},
+		"2021-tuhao": {
+			"hash": "91c33ddc7735b4a6"
+		},
+		"2021-yesheng-gushu-hongcha": {
+			"hash": "737a91ec5a5ed7ed"
+		},
+		"default": {
+			"hash": "6f2a5953bef4877f"
+		}
+	}
+}

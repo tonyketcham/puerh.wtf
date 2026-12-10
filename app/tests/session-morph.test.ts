@@ -80,12 +80,18 @@ const probe = (page: Page) =>
  * One title flew for every session that arrived in time. A session that takes longer than the
  * morph will wait (600ms: a cold dev server, a loaded CI machine) arrives plainly, by design, so
  * the count is held to what the arrivals allow rather than to a fixed number.
+ *
+ * The two clocks stop at different points. The morph's stops when the title mounts, partway
+ * through the commit; the probe's stops when its MutationObserver is called, after the whole
+ * commit. So the probe never reads early, and the lower bound is tight. It can read late by
+ * however long the rest of the commit takes, which on a loaded CI machine has been over 150ms,
+ * so the upper bound only rules out a flight for a session that was plainly too late.
  */
 async function expectFlights(page: Page) {
 	const { flights, transitions, arrivals } = await probe(page)
 	expect(transitions).toBe(0)
 	expect(flights).toBeGreaterThanOrEqual(arrivals.filter((ms) => ms < 450).length)
-	expect(flights).toBeLessThanOrEqual(arrivals.filter((ms) => ms < 750).length)
+	expect(flights).toBeLessThanOrEqual(arrivals.filter((ms) => ms < 1500).length)
 }
 
 /** The morph is over and has left nothing behind. */
@@ -430,8 +436,10 @@ test("a WebGL context lost in mid-air ends the photo's morph cleanly", async ({ 
 	await card.heading.click()
 	await expectSession(page, card.href, card.title)
 	await expectSettled(page)
-	// the canvas went with its context; the next morph would start again from nothing
-	await expect(page.locator("canvas[data-session-image-morph]")).toHaveCount(0)
+	// The canvas went with its context; the next morph would start again from nothing. A session
+	// link on the new page may already have made the next one, at idle: only that may be here.
+	await expect(page.locator('canvas[data-session-image-morph]:not([data-session-image-morph="idle"])')).toHaveCount(0)
+	expect(await page.locator("canvas[data-session-image-morph]").count()).toBeLessThanOrEqual(1)
 	expect(await probe(page)).toMatchObject({ overlays: 1, transitions: 0 })
 })
 

@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react"
 import type { Metadata } from "next"
-import { pageMetadata, sessionPath } from "@/lib/siteMetadata"
+import { pageMetadata, sessionPath, shareCard } from "@/lib/siteMetadata"
 import { getSession, getSessionRoutes } from "@/lib/api"
 import { notFound } from "next/navigation"
 import SessionCarousel from "@/lib/components/session/SessionCarousel"
@@ -51,13 +51,13 @@ export async function generateMetadata(props: SessionPageProps): Promise<Metadat
 		.join(", ")
 	const excerpt = session.excerpt.trim().replace(/[.!?]*$/, "")
 	const lead = excerpt ? excerpt.charAt(0).toUpperCase() + excerpt.slice(1) : ""
-	const photo = session.images?.[0]
 
 	return pageMetadata({
 		title: `${name} · session · puerh.wtf`,
 		description: [lead, facts && `${name}: ${facts}`].filter(Boolean).join(". ") + ".",
 		path: sessionPath(session),
-		image: photo ? { url: photo.image, alt: photo.alt } : null,
+		// the session's own 1200 × 630 card (public/og, drawn by `pnpm cards`)
+		image: shareCard(session._slug, `${name}: the session's card from the puerh.wtf tea log`),
 		type: "article",
 		publishedTime: session.date,
 	})
