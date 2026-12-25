@@ -12,7 +12,7 @@ export const FolderIcon = () => (
 		viewBox="0 0 16 16"
 		fill="none"
 		xmlns="http://www.w3.org/2000/svg"
-		className="w-4 h-4 transition-colors shrink-0 text-white/50 group-hover:text-white/80"
+		className="w-4 h-4 transition-colors shrink-0 text-white/65 group-hover:text-white/80"
 		aria-hidden="true"
 	>
 		<path
@@ -31,7 +31,7 @@ const ExpandCollapseIcon = ({ expanded }: { expanded: boolean }) => (
 		viewBox="0 0 6 6"
 		fill="none"
 		xmlns="http://www.w3.org/2000/svg"
-		className="w-2 h-2 transition-colors text-white/50 group-hover:text-white"
+		className="w-2 h-2 transition-colors text-white/65 group-hover:text-white"
 		aria-hidden="true"
 		initial={false}
 		animate={{ rotate: expanded ? 90 : 0 }}
@@ -85,7 +85,7 @@ export default function Folder({
 					<span className="flex-1 min-w-0 truncate text-[13px] leading-4 text-white/70 group-hover:text-white">
 						{title}
 					</span>
-					<span className="flex text-[11px] tabular-nums text-white/35 group-hover:text-white/60">
+					<span className="flex text-[11px] tabular-nums text-white/50 group-hover:text-white/80">
 						<AnimatePresence initial={false} mode="popLayout">
 							<motion.span
 								key={nodes.length}

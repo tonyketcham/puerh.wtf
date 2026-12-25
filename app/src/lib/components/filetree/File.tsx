@@ -147,7 +147,7 @@ function File({ node, hrefFunction, indentationLevel = 0 }: FileProps) {
 					{node.title}
 				</span>
 				{meta && (
-					<span className="flex items-center gap-1.5 text-[11px] leading-tight text-white/35 truncate">
+					<span className="flex items-center gap-1.5 text-[11px] leading-tight text-white/50 truncate">
 						{category?.color && (
 							<span
 								aria-hidden
@@ -163,7 +163,7 @@ function File({ node, hrefFunction, indentationLevel = 0 }: FileProps) {
 			<span className="relative flex flex-col items-end shrink-0 gap-0.5 w-9">
 				<span
 					className={cn(
-						"text-[12px] leading-tight font-bold tabular-nums transition-colors",
+						"text-[12px] leading-tight tabular-nums transition-colors",
 						isCurrentPage ? "text-[#fff2ca]" : "text-white/70 group-hover:text-[#fff2ca]"
 					)}
 				>
@@ -173,7 +173,7 @@ function File({ node, hrefFunction, indentationLevel = 0 }: FileProps) {
 					{showRating && isSession && isRated(node.rating) && (
 						<motion.span
 							key="rating"
-							className="text-[11px] leading-tight tabular-nums text-white/40 group-hover:text-white/70"
+							className="text-[11px] leading-tight tabular-nums text-white/60 group-hover:text-white/90"
 							initial={{ opacity: 0, x: 6 }}
 							animate={{ opacity: 1, x: 0 }}
 							exit={{ opacity: 0, x: 6 }}

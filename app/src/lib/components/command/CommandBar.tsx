@@ -170,10 +170,10 @@ export default function CommandBar({ sessions, vendors, categories, details }: C
 				className="fixed top-0 z-40 flex items-center justify-center px-4 pointer-events-none left-[var(--explorer-w)] right-[var(--rightpanel-w)] h-[var(--commandbar-h)]"
 				data-commandbar
 			>
-				{/* soft title-bar fade so content scrolling under the bar recedes */}
+				{/* the page ends under the bar: no half-lines of prose above or beside it */}
 				<div
 					aria-hidden
-					className="absolute inset-x-0 top-0 h-full bg-gradient-to-b from-background/90 via-background/50 to-transparent"
+					className="absolute inset-x-0 top-0 h-[calc(100%+0.75rem)] bg-gradient-to-b from-background from-[72%] to-transparent"
 				/>
 				{!open && (
 					<motion.button
@@ -191,7 +191,7 @@ export default function CommandBar({ sessions, vendors, categories, details }: C
 						}
 						onClick={() => setState({ open: true, query: "", scope: "all" })}
 						style={{ borderRadius: 10 }}
-						className="group relative flex items-center gap-2.5 h-9 pl-3 pr-1.5 w-[min(30rem,100%)] pointer-events-auto surface-card text-white/45 font-fira-code text-[12px] transition-[color,filter] duration-200 hover:text-white/75 hover:brightness-125 outline-none focus-visible:outline-1 focus-visible:outline-[#edc446]/50 focus-visible:text-white/80"
+						className="group relative flex items-center gap-2.5 h-9 pl-3 pr-1.5 w-[min(30rem,100%)] pointer-events-auto surface-card text-white/60 font-fira-code text-[12px] transition-[color,filter] duration-200 hover:text-white/95 hover:brightness-125 outline-none focus-visible:outline-1 focus-visible:outline-[#edc446]/50 focus-visible:text-white/80"
 					>
 						<motion.span
 							layoutId={ICON_LAYOUT_ID}
@@ -215,7 +215,7 @@ export default function CommandBar({ sessions, vendors, categories, details }: C
 							className="flex items-center gap-1 shrink-0"
 						>
 							{filterCount > 0 && (
-								<span className="flex items-center gap-1 h-[18px] px-1.5 mr-1 rounded-[5px] text-[10px] text-[#edc446]/90 bg-[#edc446]/10">
+								<span className="flex items-center gap-1 h-[18px] px-1.5 mr-1 rounded-[5px] text-[11px] text-[#edc446]/90 bg-[#edc446]/10">
 									<span
 										aria-hidden
 										className="w-1.5 h-1.5 rounded-full bg-[var(--liquor-text,#edc446)]"

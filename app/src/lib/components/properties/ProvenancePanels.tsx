@@ -19,6 +19,8 @@ import { formatVintageAge, vintageAgeAtSession } from "@/lib/age"
 import type { EntityKind } from "@/lib/entities"
 import type { SessionFull } from "@/lib/types/session"
 import type { OriginRef } from "@/lib/types/origin"
+import VendorMark from "@/lib/components/entity/VendorMark"
+import { ordinal } from "@/lib/steeps"
 import { cn } from "@/lib/utils/cn"
 import StorageTimeline from "./StorageTimeline"
 
@@ -183,11 +185,11 @@ function Provenance({ session, index, row }: SectionProps) {
 												<EntityRef
 													kind="category"
 													slug={st.category._slug}
-													label={`‹${st.category.title}›`}
+													label={st.category.title}
 													color={st.category.color}
 													variant="crumb"
-													glyph={false}
-													className="text-[11px]"
+													mark={false}
+													className="pl-1"
 												/>
 											)}
 										</Fragment>
@@ -342,7 +344,7 @@ function TerraIncognita({ label }: { label: string }) {
 				</text>
 			</svg>
 			<div className="absolute inset-y-0 left-0 flex flex-col justify-center pl-3 pr-16">
-				<span className="text-[10px] uppercase tracking-[0.14em] text-white/30">
+				<span className="text-[11px] text-white/50">
 					terra incognita
 				</span>
 				<span className="text-xs text-white/80">{label}</span>
@@ -435,7 +437,7 @@ function VendorRefs({
 		<Refs>
 			{vendors.map((v) => (
 				<span key={v._slug} className="inline-flex items-center max-w-full gap-2">
-					<VendorLogo src={v.image} title={v.title} />
+					<VendorMark src={v.image} title={v.title} sizes="20px" className="size-5 text-[11px]" />
 					<EntityRef
 						kind="vendor"
 						slug={v._slug}
@@ -446,32 +448,6 @@ function VendorRefs({
 				</span>
 			))}
 		</Refs>
-	)
-}
-
-/** Vendor mark: a small round logo on a hairline ring. */
-function VendorLogo({ src, title }: { src?: string | null; title: string }) {
-	// vendors without a logo (or with a dead legacy URL) get their initial, set like a maker's mark
-	const [failed, setFailed] = useState<string | null>(null)
-	const show = !!src && failed !== src
-	return (
-		<span
-			aria-hidden
-			className="grid overflow-hidden rounded-full place-items-center size-5 shrink-0 ring-1 ring-white/15 bg-white/[0.04] text-[10px] leading-none text-white/55"
-		>
-			{show ? (
-				<ResponsiveImage
-					sizes="20px"
-					src={src}
-					alt=""
-					loading="lazy"
-					onError={() => setFailed(src)}
-					className="object-cover w-full h-full"
-				/>
-			) : (
-				title.trim()[0]?.toUpperCase()
-			)}
-		</span>
 	)
 }
 
@@ -491,13 +467,12 @@ function Record({ session, index, row }: SectionProps) {
 				<dl className="space-y-1.5">
 					{rating != null && (
 						<Prop label="rating" row={row}>
-							<span className="flex items-center gap-2.5" data-recording-key="record-rating">
+							<span className="flex flex-wrap items-center gap-x-2.5" data-recording-key="record-rating">
 								<span className="text-sm tabular-nums text-white">{formatRating(rating)}</span>
 								<RatingMeter value={rating} />
 								{rank && (
 									<Dim>
-										#{rank.rank}
-										<span className="text-white/20">/{rank.of}</span>
+										{ordinal(rank.rank)} of {rank.of}
 									</Dim>
 								)}
 							</span>
@@ -609,7 +584,7 @@ function Prop({
 			className="grid grid-cols-[4.25rem_minmax(0,1fr)] items-start gap-x-3"
 			title={title}
 		>
-			<dt className="text-[11px] leading-6 text-white/35">{label}</dt>
+			<dt className="text-[11px] leading-6 text-white/50">{label}</dt>
 			<dd className="min-w-0 text-xs leading-6 text-white/80">{children}</dd>
 		</motion.div>
 	)
@@ -625,7 +600,7 @@ function FilterRefs({ children }: { children: ReactNode }) {
 }
 
 function Dim({ children }: { children: ReactNode }) {
-	return <span className="text-white/35">{children}</span>
+	return <span className="text-white/50">{children}</span>
 }
 
 // ---------------------------------------------------------------------------

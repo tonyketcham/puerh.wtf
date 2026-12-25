@@ -222,7 +222,7 @@ export default function FlavorProfilePanel() {
 			onDrop={onDrop}
 		>
 			<PanelSection
-				title="Session Details"
+				title="How it tastes"
 				hasBottomBorder
 				hasPadding={false}
 				rightSlot={
@@ -279,19 +279,19 @@ export default function FlavorProfilePanel() {
 											style={{ background: compareAccent }}
 										/>
 									</span>
-									<span className="text-white/40">vs</span>
+									<span className="text-white/60">vs</span>
 									<span className="truncate" title={compareLabel(activeCompare)}>
 										{compareLabel(activeCompare)}
 									</span>
 									{!activeCompare.flavor_axes && (
-										<span className="text-white/35 whitespace-nowrap">· no profile</span>
+										<span className="text-white/50 whitespace-nowrap">· no profile</span>
 									)}
 									<button
 										type="button"
 										onClick={clearCompare}
 										aria-label={`Stop comparing with ${compareLabel(activeCompare)}`}
 										title="Clear (Esc)"
-										className="grid shrink-0 size-5 place-items-center rounded-full text-white/45 transition-colors hover:text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+										className="grid shrink-0 size-5 place-items-center rounded-full text-white/60 transition-colors hover:text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
 									>
 										<CrossIcon className="size-3" />
 									</button>
@@ -310,7 +310,7 @@ export default function FlavorProfilePanel() {
 								exit={{ opacity: 0, y: 4 }}
 								transition={reduce ? { duration: 0.12 } : SOFT}
 								aria-hidden
-								className="absolute inset-x-3 bottom-2 flex items-center justify-between text-[10px] leading-none text-white/45 pointer-events-none"
+								className="absolute inset-x-3 bottom-2 flex items-center justify-between text-[11px] leading-none text-white/60 pointer-events-none"
 							>
 								<span className="flex items-center gap-2.5">
 									<Swatch color={accent} label="this" />
@@ -333,7 +333,7 @@ export default function FlavorProfilePanel() {
 									type="button"
 									onClick={() => openCommandBar({ scope: "compare" })}
 									title="Drag a tea from the Explorer onto the radar, or pick one"
-									className="inline-flex items-center gap-1 h-5 px-1.5 rounded-md text-[10px] text-white/45 opacity-0 transition-[opacity,color,background-color] duration-150 group-hover/radar:opacity-100 focus-visible:opacity-100 hover:text-white hover:bg-white/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+									className="inline-flex items-center gap-1 h-5 px-1.5 rounded-md text-[11px] text-white/60 opacity-0 transition-[opacity,color,background-color] duration-150 group-hover/radar:opacity-100 focus-visible:opacity-100 hover:text-white hover:bg-white/5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
 								>
 									<RadarDiffIcon className="size-3" />
 									compare…
@@ -391,7 +391,7 @@ export default function FlavorProfilePanel() {
 								transition={{ duration: reduce ? 0 : 0.36, ease: "easeOut" }}
 								className="absolute inset-x-0 bottom-2 flex justify-center pointer-events-none"
 							>
-								<span className="rounded-full bg-[var(--surface-face)]/90 shadow-key px-2.5 py-1 text-[10px] text-white/70">
+								<span className="rounded-full bg-[var(--surface-face)]/90 shadow-key px-2.5 py-1 text-[11px] text-white/70">
 									that’s this tea — drop another
 								</span>
 							</motion.div>

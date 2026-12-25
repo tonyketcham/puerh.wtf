@@ -161,7 +161,7 @@ function EntityRowImpl({
 				"transition-[background-color,opacity] duration-200",
 				"hover:bg-white/[0.04] focus-within:bg-white/[0.05]",
 				(current || status) && "bg-white/[0.06]",
-				muted && "opacity-45"
+				muted && "opacity-80"
 			)}
 		>
 			{/* indent guides: hairlines on each ancestor column; the hovered node's column lights */}
@@ -191,7 +191,7 @@ function EntityRowImpl({
 					tabIndex={-1}
 					onClick={() => onOpenChange?.(slug, !open)}
 					aria-label={`${open ? "Collapse" : "Expand"} ${title}`}
-					className="absolute top-0 bottom-0 z-10 grid w-4 place-items-center text-white/40 hover:text-white"
+					className="absolute top-0 bottom-0 z-10 grid w-4 place-items-center text-white/60 hover:text-white"
 					style={{ left: 8 + indent }}
 				>
 					<motion.svg
@@ -252,13 +252,15 @@ function EntityRowImpl({
 					>
 						{title}
 					</span>
-					{sub ? <span className="shrink-0 text-[11px] text-white/30">{sub}</span> : null}
+					{sub ? <span className="shrink-0 text-[11px] text-white/50">{sub}</span> : null}
 				</span>
 				<span className="flex-1" />
 				{/* the chart steps aside for the funnel while the row is hovered or filtered */}
 				<span
 					className={cn(
-						"flex justify-end w-[22px] shrink-0 transition-opacity duration-150",
+						"flex justify-end shrink-0 transition-opacity duration-150",
+						// with no chart the name has this room too, until the funnel needs it
+						trailing || filtered ? "w-[22px]" : "w-0 group-hover/row:w-[22px] group-focus-within/row:w-[22px]",
 						filtered ? "opacity-0" : "group-hover/row:opacity-0 group-focus-within/row:opacity-0"
 					)}
 				>
@@ -279,7 +281,7 @@ function EntityRowImpl({
 					"hover:bg-white/10 hover:text-white",
 					filtered
 						? "text-brand opacity-100"
-						: "text-white/40 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100"
+						: "text-white/60 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100"
 				)}
 			>
 				<Funnel size={11} strokeWidth={2.25} fill={filtered ? "currentColor" : "none"} />
@@ -287,7 +289,7 @@ function EntityRowImpl({
 			<span
 				className={cn(
 					"w-10 pr-2 text-right text-[11px] tabular-nums shrink-0",
-					filtered ? "text-brand/90" : "text-white/40 group-hover/row:text-white/70"
+					filtered ? "text-brand/90" : "text-white/60 group-hover/row:text-white/90"
 				)}
 			>
 				{count}

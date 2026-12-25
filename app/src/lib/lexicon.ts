@@ -40,21 +40,21 @@ export const LEXICON_GROUPS: readonly LexiconGroup[] = [
 
 export const LEXICON_GROUP_META: Record<
 	LexiconGroup,
-	{ symbol: string; label: string; blurb: string }
+	{ label: string; blurb: string }
 > = {
-	vegetal: { symbol: "Vg", label: "vegetal", blurb: "green, leafy, herbal" },
-	floral: { symbol: "Fl", label: "floral", blurb: "blossom, perfume, clean laundry" },
-	fruits: { symbol: "Fr", label: "fruits", blurb: "stone fruit, berries, citrus, jam" },
-	spices: { symbol: "Sp", label: "spices", blurb: "the spice rack" },
-	wood: { symbol: "Wd", label: "wood", blurb: "timber, resin, smoke, tobacco" },
-	earth: { symbol: "Ea", label: "earth", blurb: "soil, rain, forest floor, leather" },
-	nuts_roast: { symbol: "Nr", label: "nuts & roast", blurb: "nuts, cacao, grain, the oven" },
-	cream: { symbol: "Cr", label: "cream", blurb: "dairy and the confectioner's shelf" },
-	stone: { symbol: "St", label: "stone", blurb: "minerals, rock, flint" },
-	umami: { symbol: "Um", label: "umami", blurb: "savory, marine, fermented" },
-	texture: { symbol: "Tx", label: "texture", blurb: "mouthfeel and finish" },
-	qi: { symbol: "Qi", label: "qi", blurb: "how it sits in the body" },
-	uncategorized: { symbol: "··", label: "uncategorized", blurb: "not sorted yet" },
+	vegetal: { label: "vegetal", blurb: "green, leafy, herbal" },
+	floral: { label: "floral", blurb: "blossom, perfume, clean laundry" },
+	fruits: { label: "fruits", blurb: "stone fruit, berries, citrus, jam" },
+	spices: { label: "spices", blurb: "the spice rack" },
+	wood: { label: "wood", blurb: "timber, resin, smoke, tobacco" },
+	earth: { label: "earth", blurb: "soil, rain, forest floor, leather" },
+	nuts_roast: { label: "nuts & roast", blurb: "nuts, cacao, grain, the oven" },
+	cream: { label: "cream", blurb: "dairy and the confectioner's shelf" },
+	stone: { label: "stone", blurb: "minerals, rock, flint" },
+	umami: { label: "umami", blurb: "savory, marine, fermented" },
+	texture: { label: "texture", blurb: "mouthfeel and finish" },
+	qi: { label: "qi", blurb: "how it sits in the body" },
+	uncategorized: { label: "uncategorized", blurb: "not sorted yet" },
 }
 
 /** A word gets a page once this many sessions list it (plan §2.3). */

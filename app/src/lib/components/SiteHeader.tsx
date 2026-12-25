@@ -17,7 +17,7 @@ export default function SiteHeader({
 }) {
 	return (
 		<header className={cn("flex flex-row justify-between px-4 py-1 font-rock-3d", className)}>
-			<Link href="/" aria-label="home" className="pointer-events-auto">
+			<Link href="/" aria-label="home" className="pointer-events-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-white/80">
 				<h1
 					className={cn(
 						"text-bai-cha-100 select-none drop-shadow-split",
@@ -41,7 +41,7 @@ export default function SiteHeader({
 				<a
 					aria-label="source code"
 					href="https://github.com/tonyketcham/puerh.wtf"
-					className="w-6 outline-hidden pointer-events-auto focus:outline-hidden"
+					className="w-6 rounded-sm outline-none pointer-events-auto focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-4 focus-visible:ring-offset-background"
 				>
 					<Github />
 				</a>
@@ -49,7 +49,7 @@ export default function SiteHeader({
 				<a
 					aria-label="puerh.wtf instagram"
 					href="https://instagram.com/puerh.wtf/"
-					className="w-6 outline-hidden pointer-events-auto focus:outline-hidden"
+					className="w-6 rounded-sm outline-none pointer-events-auto focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-4 focus-visible:ring-offset-background"
 				>
 					<Instagram />
 				</a>

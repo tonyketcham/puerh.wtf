@@ -18,7 +18,7 @@ import {
 import type { LiquorColor, RGB } from "@/lib/liquor"
 import { rgbCss } from "@/lib/liquor"
 import { NOTE_STAGE_META } from "@/lib/noteStages"
-import { formatSeconds, formatTemp, ordinal, ratio } from "@/lib/steeps"
+import { formatAmount, formatSeconds, formatTemp, ordinal, ratio } from "@/lib/steeps"
 import { FLAVOR_AXES, NOTE_STAGES, type SessionFull } from "@/lib/types/session"
 import { cn } from "@/lib/utils/cn"
 import { useFocusTrap } from "@/lib/utils/useFocusTrap"
@@ -122,7 +122,7 @@ export default function BrewAlong({
 	const grams = brewing?.material_amount ?? null
 	const leafRatio = ratio(grams, brewing?.liquid_amount)
 	const facts = [
-		grams ? ["leaf", `${trim(grams)} g`] : null,
+		grams ? ["leaf", `${formatAmount(grams)} g`] : null,
 		["water", `${Math.round(vessel.ml)} ml`],
 		temp ? ["at", `${temp.c}°C / ${temp.f}°F`] : null,
 		leafRatio ? ["ratio", leafRatio] : null,
@@ -194,16 +194,20 @@ export default function BrewAlong({
 		>
 			<div className="relative flex flex-col w-full min-h-full gap-5 px-4 pt-4 pb-40 mx-auto max-w-[110rem] lg:h-full lg:gap-6 lg:px-10 lg:pt-7 lg:pb-7">
 				{/* the fine-print strip, then a rule */}
-				<motion.header {...enter(0, 0)} className="shrink-0">
-					<div className="flex items-baseline justify-between gap-4 pb-2 text-[10.5px] uppercase tracking-[0.16em] text-white/40">
+				<motion.header
+					{...enter(0, 0)}
+					// on a phone the table scrolls: sound, end and close stay in reach
+					className="shrink-0 max-lg:sticky max-lg:top-0 max-lg:z-20 max-lg:-mx-4 max-lg:-mt-4 max-lg:px-4 max-lg:bg-[#121012]"
+				>
+					<div className="flex items-baseline justify-between gap-4 pb-2 text-[11px] text-white/60 max-lg:items-center max-lg:pb-0">
 						<span className="flex items-baseline min-w-0 gap-2">
 							<span aria-hidden className="inline-block size-1.5 bg-crimson translate-y-[-1px]" />
 							<span lang="zh-Hans" className="text-crimson tracking-[0.3em] text-[12px]">
 								茶席
 							</span>
 							<span className="whitespace-nowrap text-white/60">brew along</span>
-							<span className="hidden truncate normal-case tracking-normal text-white/35 sm:inline">
-								{`// ${session.title}${
+							<span className="hidden truncate normal-case tracking-normal text-white/50 sm:inline">
+								{`${session.title}${
 									session.production_year ? ` · ${session.production_year}` : ""
 								}`}
 							</span>
@@ -246,8 +250,8 @@ export default function BrewAlong({
 						aria-label="Timer"
 						className="flex flex-col order-2 min-w-0 lg:order-1 lg:justify-center"
 					>
-						<p className="text-[10.5px] uppercase tracking-[0.16em] text-white/35">
-							{`// ${
+						<p className="text-[11px] text-white/50">
+							{`${
 								done
 									? "session over"
 									: untouched
@@ -276,7 +280,7 @@ export default function BrewAlong({
 									data-recording-key="brew-clock"
 									className={cn(
 										"mt-3 text-[5.5rem] font-light leading-none tracking-[-0.04em] tabular-nums transition-colors duration-300 xl:text-[7.5rem]",
-										steeping ? (clock?.over ? "text-crimson" : "text-white") : "text-white/30"
+										steeping ? (clock?.over ? "text-crimson" : "text-white") : "text-white/50"
 									)}
 								>
 									{steeping && clock ? (
@@ -296,12 +300,12 @@ export default function BrewAlong({
 									role="status"
 									className={cn(
 										"mt-2 text-xs transition-colors duration-300",
-										steeping && clock?.over ? "text-crimson" : "text-white/50"
+										steeping && clock?.over ? "text-crimson" : "text-white/65"
 									)}
 								>
 									{status}
 									{state.offset !== 0 && (
-										<span className="text-white/30">{` · ladder ${
+										<span className="text-white/50">{` · ladder ${
 											state.offset > 0 ? "+" : "−"
 										}${Math.abs(state.offset)} s`}</span>
 									)}
@@ -331,12 +335,12 @@ export default function BrewAlong({
 										? "Pour"
 										: `Pour the ${ordinal(state.steep)}`}
 								</span>
-								<kbd className="hidden px-2 py-1 text-[10.5px] rounded bg-black/15 font-fira-code lg:inline">
+								<kbd className="hidden px-2 py-1 text-[11px] rounded bg-black/15 font-fira-code lg:inline">
 									space
 								</kbd>
 							</button>
 							{!done && (
-								<div className="flex flex-wrap items-center text-[11px] gap-x-1 gap-y-2 text-white/45">
+								<div className="flex flex-wrap items-center text-[11px] gap-x-1 gap-y-2 text-white/60">
 									{untouched && <KeyButton onClick={onRinse} keyHint="R" label="rinse first" />}
 									<KeyButton
 										onClick={() => onNudge(-5)}
@@ -357,7 +361,7 @@ export default function BrewAlong({
 						<dl className="hidden mt-8 text-[11px] grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 lg:grid">
 							{facts.map(([k, v]) => (
 								<div key={k} className="contents">
-									<dt className="text-white/30">{k}</dt>
+									<dt className="text-white/50">{k}</dt>
 									<dd className="tabular-nums text-white/65">{v}</dd>
 								</div>
 							))}
@@ -369,11 +373,17 @@ export default function BrewAlong({
 						{...enter(0.02, 0)}
 						className="flex flex-col order-1 min-w-0 min-h-0 lg:order-2"
 					>
-						<div className="flex items-baseline justify-between gap-3 text-[10.5px] text-white/30">
-							<span className="tabular-nums">{`// fig. ${String(state.steep).padStart(2, "0")} · ${
-								done ? "spent" : steeping ? (state.rinsing ? "rinse" : "on the leaf") : "empty"
-							}`}</span>
-							<span className="hidden sm:inline">one turn of the dial = one steep</span>
+						<div className="flex items-baseline justify-between gap-3 text-[11px] text-white/50">
+							<span>
+								{done
+									? "The leaf is spent"
+									: steeping
+									? state.rinsing
+										? "Rinsing"
+										: `Steep ${state.steep}, on the leaf`
+									: "Empty"}
+							</span>
+							<span className="hidden sm:inline">One turn of the dial is one steep</span>
 						</div>
 						<BrewStage
 							key={vessel.spec.id}
@@ -403,10 +413,10 @@ export default function BrewAlong({
 									<span className="text-white/85">{vessel.title}</span>
 								)}
 								{vessel.standIn && (
-									<span className="text-[10.5px] text-white/35">{`// not drawn yet: ${vessel.standIn} stands in`}</span>
+									<span className="text-[11px] text-white/50">{`not drawn yet: ${vessel.standIn} stands in`}</span>
 								)}
 							</span>
-							<span className="text-[10.5px] text-white/30">drag to turn</span>
+							<span className="text-[11px] text-white/50">drag to turn</span>
 						</figcaption>
 					</motion.figure>
 
@@ -416,8 +426,8 @@ export default function BrewAlong({
 						aria-label="From the log"
 						className="flex flex-col order-4 min-w-0 min-h-0 lg:order-3 lg:overflow-y-auto lg:pr-1"
 					>
-						<p className="text-[10.5px] uppercase tracking-[0.16em] text-white/35">
-							{"// from the log"}
+						<p className="text-[11px] text-white/50">
+							{"from the log"}
 						</p>
 						{stage ? (
 							<ol className="mt-3 space-y-0.5">
@@ -435,16 +445,16 @@ export default function BrewAlong({
 											<p
 												className={cn(
 													"text-[11px] transition-colors duration-500",
-													on ? "text-[var(--liquor-text,#edc446)]" : "text-white/35"
+													on ? "text-[var(--liquor-text,#edc446)]" : "text-white/50"
 												)}
 											>
 												{NOTE_STAGE_META[k].title.toLowerCase()}
-												{on && <span className="text-white/35">{` · ${STAGE_CUE[k]}`}</span>}
+												{on && <span className="text-white/50">{` · ${STAGE_CUE[k]}`}</span>}
 											</p>
 											<p
 												className={cn(
 													"text-[12.5px] leading-relaxed transition-colors duration-500",
-													on ? "text-white/90" : "text-white/30"
+													on ? "text-white/90" : "text-white/50"
 												)}
 											>
 												{session.notes[k]}
@@ -454,7 +464,7 @@ export default function BrewAlong({
 								})}
 							</ol>
 						) : (
-							<p className="mt-3 text-xs text-white/35">
+							<p className="mt-3 text-xs text-white/50">
 								No tasting notes were logged for this one.
 							</p>
 						)}
@@ -469,7 +479,7 @@ export default function BrewAlong({
 									transition={{ duration: 0.35, ease: EASE }}
 									className="pt-3 mt-4 text-[12.5px] leading-relaxed border-t border-white/10 text-white/70"
 								>
-									<span className="block mb-1 text-[10.5px] text-white/35">{`// ${
+									<span className="block mb-1 text-[11px] text-white/50">{`${
 										cup === 0 ? "the rinse" : `the ${ordinal(cup!)} steep`
 									}, as written`}</span>
 									{`“${quote}”`}
@@ -484,8 +494,8 @@ export default function BrewAlong({
 									phase={progress}
 									color={radarAccent(liquor)}
 								/>
-								<p className="text-[10.5px] leading-relaxed text-white/35">
-									the flavour, drifting from the
+								<p className="text-[11px] leading-relaxed text-white/50">
+									the flavor, drifting from the
 									<br />
 									start of the session to its finish
 								</p>
@@ -534,13 +544,13 @@ function StripButton({
 			type="button"
 			onClick={onClick}
 			aria-pressed={pressed}
-			className="flex items-center h-6 gap-1.5 px-2 text-[10.5px] rounded outline-none text-white/45 transition-colors hover:text-white/85 hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:text-white"
+			className="flex items-center h-6 max-lg:h-11 gap-1.5 px-2 text-[11px] rounded outline-none text-white/60 transition-colors hover:text-white/85 hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:text-white"
 		>
 			<span className="whitespace-nowrap">
 				{label}
 				{more && <span className="hidden md:inline">{more}</span>}
 			</span>
-			<kbd className="hidden text-white/25 font-fira-code sm:inline">{keyHint}</kbd>
+			<kbd className="hidden text-white/50 font-fira-code sm:inline">{keyHint}</kbd>
 		</button>
 	)
 }
@@ -563,7 +573,7 @@ function KeyButton({
 			title={title}
 			className="flex items-center h-8 gap-2 pl-1.5 pr-2.5 rounded outline-none transition-colors hover:text-white/85 hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:text-white lg:h-7"
 		>
-			<kbd className="grid h-5 px-1 text-[10px] rounded min-w-5 place-items-center shadow-key bg-white/[0.06] text-white/60 font-fira-code">
+			<kbd className="grid h-5 px-1 text-[11px] rounded min-w-5 place-items-center shadow-key bg-white/[0.06] text-white/60 font-fira-code">
 				{keyHint}
 			</kbd>
 			{label}
@@ -592,7 +602,7 @@ function Receipt({ state, ml }: { state: BrewState; ml: number }) {
 		>
 			{rows.map(([k, v]) => (
 				<div key={k} className="contents">
-					<dt className="text-white/40">{k}</dt>
+					<dt className="text-white/60">{k}</dt>
 					<dd className="text-right tabular-nums text-white/90">{v}</dd>
 				</div>
 			))}
@@ -686,8 +696,8 @@ function Ladder({
 							)}
 							<span
 								className={cn(
-									"text-[10.5px] tabular-nums transition-colors",
-									on ? "text-white/85" : record ? "text-white/45" : "text-white/25"
+									"text-[11px] tabular-nums transition-colors",
+									on ? "text-white/85" : record ? "text-white/60" : "text-white/50"
 								)}
 							>
 								{n === 0 ? "rinse" : String(n).padStart(2, "0")}
@@ -704,7 +714,7 @@ function Ladder({
 								<span
 									className={cn(
 										"text-[11px] tabular-nums",
-										record ? "text-white/70" : on ? "text-white/70" : "text-white/25"
+										record ? "text-white/70" : on ? "text-white/70" : "text-white/50"
 									)}
 								>
 									{record
@@ -716,7 +726,7 @@ function Ladder({
 					)
 				})}
 			</ol>
-			<p className="hidden pb-1 text-[10.5px] text-right whitespace-nowrap tabular-nums text-white/35 md:block">
+			<p className="hidden pb-1 text-[11px] text-right whitespace-nowrap tabular-nums text-white/50 md:block">
 				{totals.steeps
 					? `${totals.steeps} ${totals.steeps === 1 ? "cup" : "cups"} · ${Math.round(
 							totals.water
@@ -763,7 +773,7 @@ function Cup({ record, liquor }: { record: SteepRecord; liquor: RGB }) {
 const RADAR_BOX = "86 86 208 208"
 const RADAR_RINGS = [5, 10].map((v) => polygonPoints(FLAVOR_AXES.map(() => v)))
 
-/** The flavour radar, eased along from its start shape to its finish as the session goes. */
+/** The flavor radar, eased along from its start shape to its finish as the session goes. */
 function BrewRadar({ data, phase, color }: { data: RadarAxisData; phase: number; color: string }) {
 	const series = useMemo(() => seriesFor([...FLAVOR_AXES], data), [data])
 	const sprung = useSpring(phase, { stiffness: 60, damping: 20 })
@@ -805,9 +815,6 @@ function BrewRadar({ data, phase, color }: { data: RadarAxisData; phase: number;
 	)
 }
 
-function trim(n: number): string {
-	return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, "")
-}
 
 /** 75 → "1:15", 3723 → "1:02:03" */
 function clockText(seconds: number): string {

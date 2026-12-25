@@ -62,7 +62,7 @@ export default function BrewChip() {
 			) : (
 				<span>{paused ? `brewing · steep ${state?.steep} next` : "brew along"}</span>
 			)}
-			{!steeping && <kbd className="hidden text-white/30 font-fira-code md:inline">B</kbd>}
+			{!steeping && <kbd className="hidden text-white/50 font-fira-code md:inline">B</kbd>}
 		</button>
 	)
 }

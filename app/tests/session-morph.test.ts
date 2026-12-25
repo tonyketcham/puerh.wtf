@@ -11,7 +11,10 @@ test.use({ viewport: { width: 1600, height: 1000 } })
 type Probe = {
 	flights: number
 	transitions: number
+	/** ms from the click until each session was in place, everything it does on mounting done */
 	arrivals: number[]
+	/** and until it was put in the document, just before the morph decides whether to fly */
+	insertions: number[]
 	/** times the photo's WebGL overlay came on screen, frames it drew, cubes it landed on */
 	overlays: number
 	draws: number
@@ -27,10 +30,21 @@ type Probe = {
  */
 async function watch(page: Page) {
 	await page.addInitScript(() => {
-		const probe = { flights: 0, transitions: 0, arrivals: [] as number[], overlays: 0, draws: 0, landings: 0, clouds: 0 }
+		const probe = { flights: 0, transitions: 0, arrivals: [] as number[], insertions: [] as number[], overlays: 0, draws: 0, landings: 0, clouds: 0 }
 		Object.assign(window, { sessionMorphProbe: probe })
 		let clicked = 0
 		window.addEventListener("click", () => (clicked = performance.now()), true)
+		const holdsSession = (node: Node) =>
+			node instanceof HTMLElement &&
+			(node.matches("[data-session-root]") || node.querySelector("[data-session-root]") !== null)
+		let inserted: number | null = null
+		for (const method of ["appendChild", "insertBefore"] as const) {
+			const insert = Node.prototype[method] as (...args: unknown[]) => Node
+			Node.prototype[method] = function (this: Node, ...args: unknown[]) {
+				if (this.isConnected && holdsSession(args[0] as Node)) inserted = performance.now()
+				return insert.apply(this, args)
+			} as never
+		}
 		new MutationObserver((records) => {
 			for (const record of records)
 				for (const node of record.addedNodes) {
@@ -44,8 +58,12 @@ async function watch(page: Page) {
 							shown = now
 						}).observe(node, { attributes: true, attributeFilter: ["data-session-image-morph"] })
 					}
-					if (node.matches("[data-session-root]") || node.querySelector("[data-session-root]"))
-						probe.arrivals.push(performance.now() - clicked)
+					if (holdsSession(node)) {
+						const now = performance.now()
+						probe.arrivals.push(now - clicked)
+						probe.insertions.push((inserted ?? now) - clicked)
+						inserted = null
+					}
 				}
 		}).observe(document, { childList: true, subtree: true })
 		new MutationObserver((records) => {
@@ -79,13 +97,16 @@ const probe = (page: Page) =>
 /**
  * One title flew for every session that arrived in time. A session that takes longer than the
  * morph will wait (600ms: a cold dev server, a loaded CI machine) arrives plainly, by design, so
- * the count is held to what the arrivals allow rather than to a fixed number.
+ * the count is held to what the arrivals allow rather than to a fixed number. The morph decides
+ * between the two times: a session in place by 450ms must have flown, and one that flew was in
+ * the document by 600ms (and a little, for the click to reach its handler), however long a slow
+ * machine then took to mount it.
  */
 async function expectFlights(page: Page) {
-	const { flights, transitions, arrivals } = await probe(page)
+	const { flights, transitions, arrivals, insertions } = await probe(page)
 	expect(transitions).toBe(0)
 	expect(flights).toBeGreaterThanOrEqual(arrivals.filter((ms) => ms < 450).length)
-	expect(flights).toBeLessThanOrEqual(arrivals.filter((ms) => ms < 750).length)
+	expect(flights).toBeLessThanOrEqual(insertions.filter((ms) => ms < 650).length)
 }
 
 /** The morph is over and has left nothing behind. */

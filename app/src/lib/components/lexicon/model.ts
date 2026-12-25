@@ -3,9 +3,9 @@
  * all references), their stats, the whole log as reference, and one blended liquor color.
  * Pure module (no React): the page, the Properties panel and the status bar share it.
  */
-import { blendColors, liftedColor, type SessionAnalysis } from "@/lib/sessionAnalysis"
+import { liftedColor, pouredColor, type SessionAnalysis } from "@/lib/sessionAnalysis"
 import { lexiconRefs, type LexiconEntry } from "@/lib/lexicon"
-import { computeStats, sessionColor, type RelationIndex } from "@/lib/relations"
+import { computeStats, type RelationIndex } from "@/lib/relations"
 import type { ExplorerSession } from "@/lib/types/session"
 
 export type WordModel = SessionAnalysis & { entry: LexiconEntry }
@@ -15,7 +15,7 @@ const FALLBACK = "#d9a441"
 export function buildWordModel(index: RelationIndex, entry: LexiconEntry): WordModel {
 	const sessions = lexiconRefs(index.sessions, entry) as ExplorerSession[]
 	const stats = computeStats(sessions)
-	const accent = stats.liquor.length ? blendColors(stats.liquor) : FALLBACK
+	const accent = pouredColor(sessions) ?? FALLBACK
 	return {
 		sessions,
 		direct: sessions.length,
@@ -29,9 +29,8 @@ export function buildWordModel(index: RelationIndex, entry: LexiconEntry): WordM
 
 /** One color for a word on the index: the liquors of the sessions that list it, blended. */
 export function wordColor(index: RelationIndex, entry: LexiconEntry): string {
-	const colors = entry.listed
+	const sessions = entry.listed
 		.map((slug) => index.bySlug.get(slug))
 		.filter((s): s is ExplorerSession => !!s)
-		.map(sessionColor)
-	return liftedColor(colors.length ? blendColors(colors) : FALLBACK, 0.36)
+	return liftedColor(pouredColor(sessions) ?? "#b9b2a3", 0.36)
 }

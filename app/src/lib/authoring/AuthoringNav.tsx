@@ -2,12 +2,15 @@
 import Link from "next/link"
 import { useAtomValue, useSetAtom } from "jotai"
 import { usePathname } from "next/navigation"
+import { useHydrated } from "@/lib/components/entity/page/state"
 import { authoringBridgeAtom, requestAuthoringAtom } from "./bridge"
 export default function AuthoringNav({ view }: { view?: string }) {
 	const state = useAtomValue(authoringBridgeAtom),
 		request = useSetAtom(requestAuthoringAtom),
 		pathname = usePathname()
-	if (!state.enabled) return null
+	// the Explorer's lists hydrate after the rest of the page, by when authoring may already be on
+	const hydrated = useHydrated()
+	if (!hydrated || !state.enabled) return null
 	const part = view || pathname.split("/").filter(Boolean)[0]
 	const collection =
 		(

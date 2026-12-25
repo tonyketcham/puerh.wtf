@@ -51,6 +51,7 @@ export default function VesselPhoto({
 			) : (
 				<div className="absolute inset-0 grid place-items-center">
 					<VesselGlyph
+						weight={0.6}
 						kind={kind}
 						title={title}
 						color={color ?? "rgb(255 242 202 / 0.55)"}

@@ -8,10 +8,13 @@ import { entityKeys, sessionColor, type RelationIndex } from "@/lib/relations"
 import { sortSessions, type SessionSort } from "@/lib/sessionSort"
 import type { PageKind } from "@/lib/peek"
 import type { ExplorerSession } from "@/lib/types/session"
+import { ONE_COLUMN, useMediaQuery } from "@/lib/utils/useMediaQuery"
 import { cn } from "@/lib/utils/cn"
 
 const SPRING = { type: "spring", stiffness: 520, damping: 38 } as const
 const EASE = [0.22, 1, 0.36, 1] as const
+
+const FIRST_FEW = 6
 
 type Group = {
 	key: string
@@ -52,7 +55,14 @@ export default function SessionsList({
 	const groupable = kind !== undefined
 	const [grouped, setGrouped] = useState(true)
 
-	const sorted = useMemo(() => sortSessions(sessions, sort), [sessions, sort])
+	// on one column a long list buries what comes after it: the first few, then the rest on request
+	const narrow = useMediaQuery(ONE_COLUMN)
+	const [all, setAll] = useState(false)
+	const cut = narrow && !all && sessions.length > FIRST_FEW + 2
+	const sorted = useMemo(() => {
+		const list = sortSessions(sessions, sort)
+		return cut ? list.slice(0, FIRST_FEW) : list
+	}, [sessions, sort, cut])
 	const groups = useMemo(
 		() =>
 			kind !== undefined && slug !== undefined && grouped
@@ -100,20 +110,17 @@ export default function SessionsList({
 
 	if (!sessions.length) {
 		return (
-			<p className="text-sm text-white/45" data-recording-key={recordingKey}>
-				{"// no references to "}
-				{title}
-				{" yet"}
+			<p className="text-sm text-white/60" data-recording-key={recordingKey}>
+				No sessions with {title} yet.
 			</p>
 		)
 	}
 
 	return (
 		<div className="space-y-4" data-recording-key={recordingKey}>
-			<div className="flex items-center gap-2 text-[11px] text-white/35">
+			<div className="flex items-center gap-2 text-[11px] text-white/50">
 				<span>
-					{sessions.length} {sessions.length === 1 ? "reference" : "references"}
-					{showGroups && ` in ${groups!.length} groups`}
+					{showGroups && `in ${groups!.length} groups`}
 				</span>
 				<span className="flex-1" />
 				{groupable && (groups?.length ?? 2) > 1 && (
@@ -127,13 +134,13 @@ export default function SessionsList({
 								: `Group by ${kind === "origin" ? "child origin" : "style"}`
 						}
 						className={cn(
-							"flex items-center gap-1 h-5 px-1.5 rounded-sm text-[10px] leading-none outline-none transition-colors",
-							"text-white/40 hover:text-white/80 hover:bg-white/[0.05] focus-visible:ring-1 focus-visible:ring-white/25",
+							"flex items-center gap-1 h-5 px-1.5 rounded-sm text-[11px] leading-none outline-none transition-colors",
+							"text-white/60 hover:text-white/80 hover:bg-white/[0.05] focus-visible:ring-1 focus-visible:ring-white/25",
 							grouped && "text-brand/80"
 						)}
 					>
 						<GroupGlyph grouped={grouped} reduce={reduce} />
-						{grouped ? "grouped" : "flat"}
+						{grouped ? `by ${kind === "origin" ? "place" : "style"}` : "one list"}
 					</button>
 				)}
 				<SessionSortToggle value={sort} onChange={setSort} recordingKey="entity-sessions-sort" />
@@ -165,6 +172,16 @@ export default function SessionsList({
 					<div className="grid grid-cols-1 gap-2.5 items-start">{sorted.map(card)}</div>
 				)}
 			</LayoutGroup>
+
+			{cut && (
+				<button
+					type="button"
+					onClick={() => setAll(true)}
+					className="w-full min-h-11 text-[15px] rounded-md ring-1 ring-inset ring-white/15 text-white/85 outline-none transition-colors hover:text-white hover:ring-white/35 focus-visible:ring-white/70"
+				>
+					Show all {sessions.length} sessions
+				</button>
+			)}
 		</div>
 	)
 }
@@ -183,14 +200,11 @@ function GroupHeader({
 	return (
 		<motion.div
 			layout={reduce ? false : "position"}
-			className="flex items-center min-w-0 gap-2 text-xs"
+			className="flex items-center min-w-0 gap-2 text-[15px]"
 			initial={reduce ? { opacity: 0 } : { opacity: 0, x: -6 }}
 			animate={{ opacity: 1, x: 0 }}
 			transition={{ duration: 0.35, ease: EASE, delay: reduce ? 0 : index * 0.04 }}
 		>
-			<span aria-hidden className="text-white/20">
-				{group.child ? "├" : "◆"}
-			</span>
 			{group.child ? (
 				<Suspense fallback={<span className="text-white/70">{group.child.title}</span>}>
 					<EntityRef
@@ -198,15 +212,14 @@ function GroupHeader({
 						slug={group.child.slug}
 						label={group.child.title}
 						variant="crumb"
-						glyph
 					/>
 				</Suspense>
 			) : (
 				<span className="text-white/60">
-					{title} <span className="text-white/30">itself</span>
+					{title} <span className="text-white/50">itself</span>
 				</span>
 			)}
-			<span className="tabular-nums text-white/30">{group.sessions.length}</span>
+			<span className="tabular-nums text-white/50">{group.sessions.length}</span>
 			{/* the group's liquors, a tiny stack */}
 			<span aria-hidden className="flex items-center ml-1">
 				{group.sessions.slice(0, 8).map((s, i) => (

@@ -2,19 +2,14 @@
 
 import VirtualList from "./VirtualList"
 
-import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { memo, useCallback, useMemo } from "react"
-import { motion } from "motion/react"
 import { useAtom, useAtomValue } from "jotai"
 import { isEntityFiltered } from "@/lib/filters"
 import { entityHref } from "@/lib/entities"
 import { sessionColor, type EntityNode } from "@/lib/relations"
 import Hatch from "@/lib/components/entity/Hatch"
-import { cn } from "@/lib/utils"
 import EntityRow from "./EntityRow"
 import { OriginMark } from "./marks"
-import ViewHeader from "./ViewHeader"
 import { explorerHoverAtom, originTreeOpenAtom } from "./state"
 import { countBy, stripSlash, type EntityViewProps } from "./views"
 
@@ -26,7 +21,7 @@ type Row = { node: EntityNode; depth: number; ancestors: string[]; hasChildren: 
 /**
  * Origins as a collapsible tree, country → village, each node counting its own sessions and
  * every descendant's (Yiwu 11). The marker is the map's: precision in the center, one liquor
- * ring per session that names the place itself. "Show on map" opens the origins map.
+ * ring per session that names the place itself.
  */
 function OriginsView({
 	index,
@@ -73,7 +68,7 @@ function OriginsView({
 		[counts, nodes]
 	)
 
-	const { rows, places } = useMemo(() => {
+	const rows = useMemo(() => {
 		const rows: Row[] = []
 		const roots = [...nodes.values()].filter((n) => !n.parent).map((n) => n.slug)
 		// a filtered origin stays listed (with its branch) even when nothing else passes, so it
@@ -89,27 +84,17 @@ function OriginsView({
 				kept.add(n.slug)
 		}
 		const visible = (slug: string) => (counts.get(slug)?.length ?? 0) > 0 || kept.has(slug)
-		let places = 0
 		const walk = (slug: string, depth: number, ancestors: string[]) => {
 			const node = nodes.get(slug)
 			if (!node || !visible(slug)) return
-			places++
 			const kids = (children.get(slug) ?? []).filter(visible).sort(byCount)
 			rows.push({ node, depth, ancestors, hasChildren: kids.length > 0 })
 			if (kids.length && isOpen(slug, depth)) {
 				for (const kid of kids) walk(kid, depth + 1, [...ancestors, slug])
-			} else {
-				// count the closed branch's places too, so the header doesn't shrink as you fold
-				const stack = [...kids]
-				while (stack.length) {
-					const k = stack.pop()!
-					places++
-					stack.push(...(children.get(k) ?? []).filter(visible))
-				}
 			}
 		}
 		for (const root of roots.filter(visible).sort(byCount)) walk(root, 0, [])
-		return { rows, places }
+		return rows
 	}, [nodes, children, counts, byCount, isOpen, filters])
 
 	const onOpenChange = useCallback(
@@ -126,9 +111,6 @@ function OriginsView({
 
 	return (
 		<div data-explorer-view="origins">
-			<ViewHeader label="Origins" count={places} noun={places === 1 ? "place" : "places"}>
-				<ShowOnMap pathname={pathname} />
-			</ViewHeader>
 			<VirtualList
 				items={rows}
 				getKey={(row) => row.node.slug}
@@ -164,72 +146,9 @@ function OriginsView({
 					)
 				}}
 			/>
-			{rows.length === 0 && <p className="px-2 py-1.5 text-xs text-white/35">nothing matches</p>}
+			{rows.length === 0 && <p className="px-2 py-1.5 text-xs text-white/50">nothing matches</p>}
 			{unplaced > 0 && <Unplaced count={unplaced} />}
 		</div>
-	)
-}
-
-/**
- * "Show on map": the origins map is the tree's other face. Pressed while the map page is
- * open; pressing it again goes back to where you were.
- */
-function ShowOnMap({ pathname }: { pathname: string }) {
-	const router = useRouter()
-	const onMap = pathname === "/origins"
-	const className = cn(
-		"group/map flex items-center gap-1.5 h-5 pl-1 pr-1.5 rounded-sm text-[10px] leading-none",
-		"transition-colors outline-none focus-visible:ring-1 focus-visible:ring-white/25",
-		onMap
-			? "text-brand/90 bg-brand/[0.08]"
-			: "text-white/40 hover:text-white/80 hover:bg-white/[0.05]"
-	)
-	const body = (
-		<>
-			<span
-				aria-hidden
-				className={cn(
-					"relative flex items-center w-5 h-3 rounded-full border transition-colors",
-					onMap ? "border-brand/50 bg-brand/15" : "border-white/20"
-				)}
-			>
-				<motion.span
-					className={cn("absolute size-1.5 rounded-full", onMap ? "bg-brand" : "bg-white/50")}
-					initial={false}
-					animate={{ left: onMap ? 10 : 2 }}
-					transition={{ type: "spring", stiffness: 600, damping: 32 }}
-				/>
-			</span>
-			map
-		</>
-	)
-	if (onMap) {
-		return (
-			<button
-				type="button"
-				role="switch"
-				aria-checked
-				aria-label="Show on map"
-				title="Back from the map"
-				onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
-				className={className}
-			>
-				{body}
-			</button>
-		)
-	}
-	return (
-		<Link
-			href="/origins/"
-			prefetch={false}
-			role="switch"
-			aria-checked={false}
-			aria-label="Show on map"
-			title="Show on map"
-			className={className}
-		>
-			{body}
-		</Link>
 	)
 }
 
@@ -237,7 +156,7 @@ function ShowOnMap({ pathname }: { pathname: string }) {
 function Unplaced({ count }: { count: number }) {
 	return (
 		<div
-			className="relative flex items-center gap-2 px-2 py-1.5 mt-2 overflow-hidden rounded-md text-[11px] text-white/40"
+			className="relative flex items-center gap-2 px-2 py-1.5 mt-2 overflow-hidden rounded-md text-[11px] text-white/60"
 			title="Sessions with no recorded origin: blends and undisclosed gardens"
 		>
 			<Hatch className="absolute inset-0 w-full h-full opacity-70" />

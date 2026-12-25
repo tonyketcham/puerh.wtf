@@ -38,13 +38,12 @@ type Band = {
 /**
  * /lexicon (plan §3.3): every word the notes use twice or more, sized by how many sessions
  * list it (not by passing mentions: "chocolate" inside every "dark chocolate" would swamp the
- * field), set in bands for the radar's ten flavor axes (plus texture and qi) like the
- * groups of a periodic table. Each word is tinted with the blended liquor of the teas it
+ * field), set in bands for the radar's ten flavor axes, plus texture and qi. Each word is tinted with the blended liquor of the teas it
  * describes.
  *
  * - hover or focus a word: its company (words listed in the same sessions) stays lit, the rest
  *   recedes, and the inspector line names who it keeps company with; the peek card opens too
- * - click: the word grows into its page (find all references)
+ * - click: the word grows into its page (every mention)
  * - find narrows the field (words glide closed), sort re-flows it by frequency or a–z, and
  *   "said once" adds the long tail, each linking to its one session
  */
@@ -119,12 +118,10 @@ export default function LexiconIndex() {
 		<div className="space-y-8" data-recording-key="lexicon-index">
 			<header className="space-y-3">
 				<IndexTitle />
-				<p className="text-sm text-white/45">
-					{`// ${lexicon.size.toLocaleString("en-US")} words across ${
-						index.sessions.length
-					} sessions · ${
-						lexicon.paged.length
-					} said twice or more · sized by the sessions that list them`}
+				<p className="max-w-[52ch] text-[17px] leading-relaxed text-white/65 text-pretty">
+					{`Every word the notes reach for. ${lexicon.paged.length} of ${lexicon.size.toLocaleString(
+						"en-US"
+					)} came up more than once; the bigger the word, the more sessions list it.`}
 				</p>
 			</header>
 
@@ -136,14 +133,14 @@ export default function LexiconIndex() {
 				reduce={reduce}
 			/>
 
-			<div className="sticky top-[var(--commandbar-h)] z-10 -mx-2 px-2 py-2 space-y-2 bg-background/90 backdrop-blur-md">
+			<div className="sticky top-[var(--commandbar-h)] z-10 -mx-2 px-2 py-2 space-y-2 bg-background before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-background">
 				<div className="flex flex-wrap items-center gap-2">
 					<label className="relative flex items-center flex-1 min-w-[14rem] max-w-md">
 						<Search
 							aria-hidden
 							size={13}
 							strokeWidth={2}
-							className="absolute left-2.5 text-white/35 pointer-events-none"
+							className="absolute left-2.5 text-white/50 pointer-events-none"
 						/>
 						<input
 							type="search"
@@ -155,12 +152,12 @@ export default function LexiconIndex() {
 									setQ("")
 								}
 							}}
-							placeholder="find a word"
+							placeholder="Find a word"
 							aria-label="Find a word"
 							spellCheck={false}
 							data-recording-key="lexicon-search"
 							className={cn(
-								"w-full h-8 pl-8 pr-8 text-xs rounded-md outline-none font-fira-code text-white placeholder:text-white/30",
+								"w-full h-8 pl-8 pr-8 text-xs rounded-md outline-none font-fira-code text-white placeholder:text-white/50",
 								"bg-white/[0.03] ring-1 ring-inset ring-white/[0.08] focus:ring-white/30 [&::-webkit-search-cancel-button]:hidden"
 							)}
 						/>
@@ -169,7 +166,7 @@ export default function LexiconIndex() {
 								type="button"
 								aria-label="Clear"
 								onClick={() => setQ("")}
-								className="absolute grid rounded right-1.5 size-5 place-items-center text-white/40 hover:text-white outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+								className="absolute grid rounded right-1.5 size-5 place-items-center text-white/60 hover:text-white outline-none focus-visible:ring-1 focus-visible:ring-white/40"
 							>
 								<Clear size={12} strokeWidth={2} />
 							</button>
@@ -180,7 +177,7 @@ export default function LexiconIndex() {
 						value={sort}
 						onChange={setSort}
 						options={[
-							{ value: "count", label: "by sessions" },
+							{ value: "count", label: "most said" },
 							{ value: "az", label: "a–z" },
 						]}
 						reduce={reduce}
@@ -191,11 +188,11 @@ export default function LexiconIndex() {
 						onClick={() => setOnce((v) => !v)}
 						title="Also show the words only one session uses"
 						className={cn(
-							"inline-flex items-center h-8 gap-1.5 px-2.5 text-[11px] rounded-md outline-none ring-1 ring-inset transition-colors",
+							"inline-flex items-center h-8 gap-1.5 px-2.5 text-xs rounded-md outline-none ring-1 ring-inset transition-colors",
 							"focus-visible:ring-white/50",
 							once
 								? "text-white ring-white/25 bg-white/[0.07]"
-								: "text-white/45 ring-white/[0.08] hover:text-white hover:bg-white/[0.04]"
+								: "text-white/60 ring-white/[0.08] hover:text-white hover:bg-white/[0.04]"
 						)}
 					>
 						<span
@@ -205,16 +202,16 @@ export default function LexiconIndex() {
 								once ? "bg-[#fff2ca]/70 ring-[#fff2ca]/70" : "ring-white/30"
 							)}
 						/>
-						said once
-						<span className="tabular-nums text-white/30">{onceCount}</span>
+						include words said once
+						<span className="tabular-nums text-white/50">{onceCount}</span>
 					</button>
 				</div>
 				<Inspector hot={hot} company={company} lexicon={lexicon.paged} reduce={reduce} />
 			</div>
 
 			{shown.length === 0 ? (
-				<p className="text-sm text-white/45">
-					{"// no word matches "}
+				<p className="text-sm text-white/60">
+					{"No word matches "}
 					<span className="text-white/75">‘{q.trim()}’</span>
 				</p>
 			) : (
@@ -224,7 +221,6 @@ export default function LexiconIndex() {
 							<BandPanel
 								key={band.group}
 								band={band}
-								order={LEXICON_GROUPS.indexOf(band.group)}
 								delay={bi}
 								dim={!!hotGroup && hotGroup !== band.group}
 								maxCount={maxCount}
@@ -258,7 +254,7 @@ function IndexTitle() {
 }
 
 // ---------------------------------------------------------------------------
-// Legend: the periodic strip
+// Legend: the groups, as a way down the page
 // ---------------------------------------------------------------------------
 
 function Legend({
@@ -276,7 +272,7 @@ function Legend({
 }) {
 	return (
 		<nav aria-label="Flavor groups" data-recording-key="lexicon-legend">
-			<ol className="grid gap-1.5 grid-cols-[repeat(auto-fit,minmax(4.25rem,1fr))]">
+			<ol className="flex flex-wrap gap-x-5 gap-y-1">
 				{bands.map((b, i) => {
 					const meta = LEXICON_GROUP_META[b.group]
 					return (
@@ -301,25 +297,15 @@ function Legend({
 								}}
 								title={`${meta.label}: ${meta.blurb}`}
 								className={cn(
-									"relative flex flex-col h-[4.25rem] p-1.5 overflow-hidden rounded-[5px] outline-none",
-									"ring-1 ring-inset transition-[background-color,box-shadow,opacity] duration-200",
-									"focus-visible:ring-white/50",
+									"relative flex items-baseline gap-1.5 py-1.5 text-[15px] rounded-sm outline-none",
+									"transition-colors duration-200 focus-visible:ring-1 focus-visible:ring-white/50",
 									hot === b.group
-										? "bg-white/[0.06] ring-white/20"
-										: "bg-white/[0.015] ring-white/[0.07] hover:bg-white/[0.04]",
+										? "text-white" : "text-white/75 hover:text-white",
 									!b.words.length && "opacity-45"
 								)}
 							>
-								<span className="flex items-center justify-between text-[9px] leading-none tabular-nums text-white/35">
-									<span>{String(i + 1).padStart(2, "0")}</span>
-									<span>{b.words.length}</span>
-								</span>
-								<span className="flex-1 grid place-items-center font-rock-3d text-xl leading-none text-white/90">
-									{meta.symbol}
-								</span>
-								<span className="text-[9px] leading-none text-center truncate text-white/45">
-									{meta.label}
-								</span>
+								<span className="first-letter:uppercase inline-block">{meta.label}</span>
+								<span className="text-xs tabular-nums text-white/50">{b.words.length}</span>
 								{/* the group's share of every reference, as a hairline */}
 								<motion.span
 									aria-hidden
@@ -351,7 +337,6 @@ function Legend({
 
 function BandPanel({
 	band,
-	order,
 	delay,
 	dim,
 	maxCount,
@@ -362,7 +347,6 @@ function BandPanel({
 	reduce,
 }: {
 	band: Band
-	order: number
 	delay: number
 	dim: boolean
 	maxCount: number
@@ -393,27 +377,16 @@ function BandPanel({
 			animate={{ opacity: 1, y: 0 }}
 			data-band={band.group}
 		>
-			<header className="flex items-center gap-3 px-4 pt-4 pb-3">
-				<span
-					aria-hidden
-					className="relative grid shrink-0 size-12 place-items-center rounded-[5px] ring-1 ring-inset ring-[#fff2ca]/15 bg-[#fff2ca]/[0.03]"
-				>
-					<span className="absolute left-1 top-1 text-[8.5px] leading-none tabular-nums text-white/35">
-						{order + 1}
-					</span>
-					<span className="font-rock-3d text-[22px] leading-none text-white">{meta.symbol}</span>
-				</span>
+			<header className="flex items-start gap-3 px-4 pt-4 pb-3">
 				<div className="min-w-0 flex-1">
-					<h2 id={`${band.group}-h`} className="text-sm leading-tight text-tea-soup-400">
+					<h2 id={`${band.group}-h`} className="text-[22px] leading-tight text-white first-letter:uppercase">
 						{meta.label}
 					</h2>
-					<p className="text-[11px] truncate text-white/35">{meta.blurb}</p>
+					<p className="mt-0.5 text-[13px] text-white/60">{meta.blurb}</p>
 				</div>
-				<p className="flex flex-col items-end shrink-0 text-[10px] leading-tight text-white/35 tabular-nums">
-					<span>
-						<span className="text-white/70">{band.words.length}</span> words
-					</span>
-					<span>{band.listings} listings</span>
+				<p className="self-start pt-1.5 text-xs text-white/60 shrink-0">
+					<span className="tabular-nums">{band.words.length}</span>{" "}
+					{band.words.length === 1 ? "word" : "words"}
 				</p>
 			</header>
 
@@ -422,13 +395,13 @@ function BandPanel({
 					{band.words.map((e, i) => {
 						const r = e.listed.length
 						const t = hi > lo ? (Math.sqrt(r) - lo) / (hi - lo) : 0
+						const shared = e === hot ? undefined : company?.get(e.slug)
 						const lit = !company || e === hot || company.has(e.slug)
 						const style: CSSProperties = {
 							fontSize: `${12.5 + Math.max(0, t) * 21.5}px`,
-							fontWeight: Math.round(380 + Math.max(0, t) * 260),
 							letterSpacing: `${(-0.015 * t).toFixed(3)}em`,
 							color: colors.get(e.slug) ?? CREAM,
-							opacity: e === hot ? 1 : lit ? 0.62 + 0.38 * Math.max(0, t) : 0.14,
+							opacity: e === hot ? 1 : lit ? 0.84 + 0.16 * Math.max(0, t) : 0.14,
 						}
 						return (
 							<motion.li
@@ -458,10 +431,13 @@ function BandPanel({
 									)}
 								>
 									<span>{e.term}</span>
-									<sup className="text-[9px] font-normal tracking-normal tabular-nums text-white/35 -translate-y-[0.1em]">
-										{company && e !== hot && company.has(e.slug)
-											? `${company.get(e.slug)}/${hot!.listed.length}`
-											: r}
+									{/* what it shares with the hovered word, over its own count: the width is its own
+									    count's either way, so a hover never rewraps the line (or moves a card) */}
+									<sup className="relative text-[11px] font-normal tracking-normal tabular-nums text-white/75 -translate-y-[0.1em]">
+										<span className={cn(shared != null && "invisible")}>{r}</span>
+										{shared != null && (
+											<span className="absolute top-0 left-0 text-white">{shared}</span>
+										)}
 									</sup>
 								</LexiconWord>
 							</motion.li>
@@ -478,8 +454,8 @@ function BandPanel({
 					transition={{ duration: 0.3 }}
 					className="px-4 pt-2.5 pb-4 border-t border-white/[0.05]"
 				>
-					<p className="mb-1.5 text-[10px] text-white/30">
-						{"// said once "}
+					<p className="mb-1.5 text-[11px] text-white/50">
+						{"said once "}
 						<span className="tabular-nums">{band.once.length}</span>
 					</p>
 					<ul className="flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px] leading-5">
@@ -493,7 +469,7 @@ function BandPanel({
 										prefetch={false}
 										onClick={() => setDescriptor({ term: e.term, pinned: true })}
 										title={`‘${e.term}’ · ${s.title}`}
-										className="rounded-sm outline-none text-white/40 transition-colors hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
+										className="rounded-sm outline-none text-white/60 transition-colors hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
 									>
 										{e.term}
 									</Link>
@@ -535,7 +511,7 @@ function Inspector({
 			<AnimatePresence initial={false} mode="popLayout">
 				<motion.p
 					key={hot?.slug ?? "_hint"}
-					className="absolute inset-0 truncate text-white/40"
+					className="absolute inset-0 truncate text-white/60"
 					initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
 					animate={{ opacity: 1, y: 0 }}
 					exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
@@ -555,14 +531,17 @@ function Inspector({
 										<span key={e.slug}>
 											{i > 0 && ", "}
 											<span className="text-white/70">{e.term}</span>
-											<span className="tabular-nums text-white/30"> {company!.get(e.slug)}</span>
+											<span className="tabular-nums text-white/50"> {company!.get(e.slug)}</span>
 										</span>
 									))}
 								</>
 							)}
 						</>
 					) : (
-						"// hover a word for the company it keeps · click to find all references"
+						<>
+							<span className="[@media(hover:none)]:hidden">Hover a word to see the company it keeps.</span>
+							<span className="hidden [@media(hover:none)]:inline">Tap a word to see the sessions it comes from.</span>
+						</>
 					)}
 				</motion.p>
 			</AnimatePresence>
@@ -603,7 +582,7 @@ function Segmented<T extends string>({
 						className={cn(
 							"relative h-full px-2.5 text-[11px] rounded-[4px] outline-none transition-colors",
 							"focus-visible:ring-1 focus-visible:ring-white/40",
-							on ? "text-white" : "text-white/45 hover:text-white/80"
+							on ? "text-white" : "text-white/60 hover:text-white/80"
 						)}
 					>
 						{on && (

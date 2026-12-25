@@ -50,7 +50,7 @@ import {
 	type MapLabel,
 	type Point,
 } from "./geo"
-import { useMover, usePin, type PinWrite } from "./camera"
+import { useMover, usePin, type Camera, type PinWrite } from "./camera"
 import type { Obstacle } from "./MapLabels"
 import { mapLayersAtom } from "./mapState"
 import { AreaMark, CenterDot, PxGroup, Rings, UnknownGlyph } from "./Marks"
@@ -471,9 +471,27 @@ export default function OriginsMap({
 		(f: number) => {
 			release()
 			preset.current = null
-			camera.zoomAt(f, undefined, { animate: true, reduce })
+			// zooming in heads for the nearest tasted place in view, halfway to the middle each time:
+			// straight down the middle ends on bare contours
+			let at: [number, number] | undefined
+			if (f < 1) {
+				const [vx, vy, vw, vh] = camera.view()
+				const cx = vx + vw / 2
+				const cy = vy + vh / 2
+				let near = Infinity
+				for (const { p } of markers) {
+					if (p.x < vx || p.x > vx + vw || p.y < vy || p.y > vy + vh) continue
+					const d = Math.hypot(p.x - cx, p.y - cy)
+					if (d >= near) continue
+					near = d
+					// the anchor that leaves the place half as far from the middle on screen
+					const to = (c: number, m: number) => (m + (c - m) * f * 0.5 - c * f) / (1 - f)
+					at = [to(cx, p.x), to(cy, p.y)]
+				}
+			}
+			camera.zoomAt(f, at, { animate: true, reduce })
 		},
-		[camera, release, reduce]
+		[camera, markers, release, reduce]
 	)
 	/** the reader moved the camera themselves: the hero steps aside, framing lets go */
 	const onUserMove = useCallback(() => {
@@ -568,7 +586,7 @@ export default function OriginsMap({
 			const sx = (m.p.x - vx) * k
 			const sy = (m.p.y - vy) * k
 			if (sx < 0 || sy < 0 || sx > settled.W || sy > settled.H) continue
-			const w = labelText(m).length * 6.1 + 12
+			const w = labelWidth(m)
 			const right: [number, number, number, number] = [
 				sx + m.R + 4,
 				sy - 8,
@@ -618,7 +636,7 @@ export default function OriginsMap({
 		() =>
 			markers.map((m) => {
 				const side = labelled.get(m.p.slug)
-				const w = side ? labelText(m).length * 6.1 + 12 : 0
+				const w = side ? labelWidth(m) : 0
 				const r = m.R + 4
 				return {
 					x: m.p.x,
@@ -652,10 +670,10 @@ export default function OriginsMap({
 			footer={
 				interactive ? (
 					<>
-						<span className="hidden truncate whitespace-nowrap text-white/30 2xl:inline">
+						<span className="hidden truncate whitespace-nowrap text-white/50 2xl:inline">
 							← → origins · ↵ open · esc out · f filter to view
 						</span>
-						<span className="text-right text-white/25 truncate" title={MAP_ATTRIBUTION.join("\n")}>
+						<span className="text-right text-white/50 truncate" title={MAP_ATTRIBUTION.join("\n")}>
 							terrain: AWS Terrain Tiles · Natural Earth
 						</span>
 					</>
@@ -697,8 +715,14 @@ export default function OriginsMap({
 			>
 				{/* edge tags stay in viewport space; vendor diamonds pin themselves */}
 				{layers.supply && <SupplyTags vendors={vendors} camera={camera} />}
-				{/* a pan moves this box, not each pin */}
+			</motion.div>
+			{/* a pan moves this box, not each pin */}
+			<div className="absolute inset-0 overflow-hidden pointer-events-none">
 				<div ref={mover} className="absolute inset-0">
+					{ridges && mode === "index" && (
+						<RidgeNames markers={markers} labelled={labelled} camera={camera} relief={relief} />
+					)}
+					<motion.div className="absolute inset-0" style={{ opacity: overlayOpacity }}>
 					{layers.storage && <StorageLabels nodes={storage.nodes} />}
 					{revealed &&
 						markers.map((m) => (
@@ -730,15 +754,16 @@ export default function OriginsMap({
 							<span
 								key={p.slug}
 								ref={(el) => (el ? camera.pin(el, p.x, p.y) : undefined)}
-								className="absolute left-0 top-0 map-label text-[10px] leading-none text-white/35 whitespace-nowrap"
+								className="absolute left-0 top-0 map-label text-[11px] leading-none text-white/50 whitespace-nowrap"
 							>
 								<span className="absolute left-3 -translate-y-1/2">
-									{`// ${p.hanzi ?? ""} somewhere · ${unknownCount} unplaced`}
+									{`${p.hanzi ?? ""} somewhere · ${unknownCount} unplaced`}
 								</span>
 							</span>
 						))}
+					</motion.div>
 				</div>
-			</motion.div>
+			</div>
 
 			{interactive && (
 				<MapChrome
@@ -766,6 +791,46 @@ export default function OriginsMap({
 // Model
 // ---------------------------------------------------------------------------
 
+/** While the ridges stand: the names of the biggest places among them, so the relief is somewhere. */
+function RidgeNames({
+	markers,
+	labelled,
+	camera,
+	relief,
+}: {
+	markers: Marker[]
+	labelled: ReadonlyMap<string, "r" | "l">
+	camera: Camera
+	relief: MotionValue<number>
+}) {
+	const opacity = useTransform(relief, [0.6, 0.95], [0, 1])
+	const named = markers
+		.filter((m) => labelled.has(m.p.slug))
+		.sort((a, b) => b.sessions.length - a.sessions.length)
+		.slice(0, 7)
+	return (
+		<motion.div aria-hidden className="absolute inset-0" style={{ opacity }}>
+			{named.map((m) => (
+				<span
+					key={m.p.slug}
+					ref={(el) => (el ? camera.pin(el, m.p.x, m.p.y) : undefined)}
+					className="absolute top-0 left-0"
+				>
+					{/* once the ridges have drawn past it (RidgeLayer: 36 rows, 20 ms apart, 900 ms each) */}
+					<motion.span
+						initial={{ opacity: 0 }}
+						animate={{ opacity: 1 }}
+						transition={{ duration: 0.4, delay: 1.3 }}
+						className="absolute px-1.5 py-1 text-xs leading-none whitespace-nowrap -translate-x-1/2 -translate-y-1/2 rounded-sm map-label bg-[#121012] text-white/90">
+						{m.p.hanzi && <span className="mr-1.5 text-white/60">{m.p.hanzi}</span>}
+						{m.p.title}
+					</motion.span>
+				</span>
+			))}
+		</motion.div>
+	)
+}
+
 function buildMarkers(points: MapPoint[], index: RelationIndex): Marker[] {
 	const out: Marker[] = []
 	for (const p of points) {
@@ -784,8 +849,12 @@ function buildMarkers(points: MapPoint[], index: RelationIndex): Marker[] {
 	return out
 }
 
-const labelText = (m: Marker) =>
-	`// ${m.p.hanzi ? `${m.p.hanzi} ` : ""}${m.p.title} · ${m.sessions.length}`
+/** px width of a ring's label as set below: hanzi and count at 11px, the name at 9.5px, padding */
+const labelWidth = (m: Marker) =>
+	(m.p.hanzi ? m.p.hanzi.length * 11 + 4 : 0) +
+	(m.p.pinyin ?? m.p.title).length * 5.7 +
+	` · ${m.sessions.length}`.length * 6.6 +
+	14
 
 /**
  * A leader's length: from the map's left edge to just short of its ring (written every frame, so
@@ -1059,8 +1128,8 @@ function OriginMarker({
 					{labelled && (
 						<motion.span
 							className={cn(
-								"absolute top-0 whitespace-nowrap map-label text-[10.5px] leading-none pointer-events-none",
-								focused || pointer || isLit ? "text-white/90" : "text-white/50"
+								"absolute top-0 whitespace-nowrap map-label text-[11px] leading-none pointer-events-none",
+								focused || pointer || isLit ? "text-white/90" : "text-white/65"
 							)}
 							style={side === "r" ? { left: m.R + 6, y: "-50%" } : { right: m.R + 6, y: "-50%" }}
 							initial={{ opacity: 0, x: side === "r" ? -4 : 4 }}
@@ -1069,18 +1138,18 @@ function OriginMarker({
 							transition={{ duration: 0.25, ease: EASE }}
 						>
 							<span className="px-1 py-0.5 rounded-[3px] bg-[#121012]/80">
-								<span className="text-white/30">{"// "}</span>
+								<span className="text-white/50">{""}</span>
 								{m.p.hanzi && <span className="mr-1">{m.p.hanzi}</span>}
 								<span
 									ref={(el) => {
 										if (el) labelEls.current.set(slug, el)
 										else labelEls.current.delete(slug)
 									}}
-									className="uppercase tracking-[0.1em] text-[9.5px]"
+									className=" text-[9.5px]"
 								>
 									{m.p.pinyin ?? m.p.title}
 								</span>
-								<span className="text-white/35 tabular-nums"> · {m.sessions.length}</span>
+								<span className="text-white/50 tabular-nums"> · {m.sessions.length}</span>
 							</span>
 						</motion.span>
 					)}
@@ -1093,6 +1162,14 @@ function OriginMarker({
 // ---------------------------------------------------------------------------
 // Chrome: sheet label, zoom controls, keys, scale, attribution
 // ---------------------------------------------------------------------------
+
+const SHEET_NAME: Record<string, string> = {
+	locator: "East Asia",
+	"china-east": "Eastern China",
+	japan: "Japan",
+	yunnan: "Yunnan",
+	"six-mountains": "The six ancient tea mountains",
+}
 
 function MapChrome({
 	sheet,
@@ -1117,27 +1194,26 @@ function MapChrome({
 	onToggleViewFilter: () => void
 	relief: MotionValue<number>
 }) {
-	const heroOpacity = useTransform(relief, [0.2, 0.9], [0, 1])
+	const heroOpacity = useTransform(relief, [0.55, 0.9], [0, 1])
 	const chromeOpacity = useTransform(relief, [0.2, 0.9], [1, 0.35])
-	const sheetOpacity = useTransform(relief, [0.2, 0.6], [1, 0])
+	const sheetOpacity = useTransform(relief, [0.15, 0.45], [1, 0])
 	return (
 		<>
 			{/* hero caption, while the ridges stand */}
 			<motion.div
-				className="absolute left-4 right-24 top-3.5 pointer-events-none text-[10.5px] leading-relaxed text-white/45"
+				className="absolute left-4 right-28 [@media(pointer:coarse)]:right-40 top-3.5 pointer-events-none text-[11px] leading-relaxed text-white/60"
 				style={{ opacity: heroOpacity }}
 				aria-hidden
 			>
 				<p>
-					<span className="text-white/25">{"// "}</span>six ancient tea mountains · 36 west–east
-					profiles
+					The six ancient tea mountains, in 36 slices from west to east
 				</p>
-				<p className="text-white/25">{"// scroll to lay them flat"}</p>
+				<p className="text-white/50">Scroll to lay them flat</p>
 			</motion.div>
 
 			<motion.div
 				data-map-reserve=""
-				className="absolute left-4 top-3.5 z-10 flex items-center gap-2 text-[10.5px] text-white/45 pointer-events-none"
+				className="absolute left-4 max-w-[calc(100%-8rem)] [@media(pointer:coarse)]:max-w-[calc(100%-11rem)] top-3.5 z-10 flex items-center gap-2 text-[11px] leading-relaxed text-white/60 pointer-events-none"
 				style={{ opacity: sheetOpacity }}
 			>
 				<AnimatePresence mode="popLayout" initial={false}>
@@ -1151,8 +1227,7 @@ function MapChrome({
 							transition={{ duration: 0.2, ease: EASE }}
 						>
 							<span className="text-white/80">
-								<span className="text-white/35">^ </span>
-								{focused.p.slug}.origin
+								{focused.p.title}
 							</span>
 							<span className="tabular-nums">
 								{focused.sessions.length} {focused.sessions.length === 1 ? "session" : "sessions"}
@@ -1173,10 +1248,9 @@ function MapChrome({
 							exit={{ opacity: 0, y: -4 }}
 							transition={{ duration: 0.2, ease: EASE }}
 						>
-							<span className="text-white/25">{"// "}</span>
-							{sheet ?? "…"}.frame
+							{sheet ? SHEET_NAME[sheet] ?? sheet : ""}
 							{interval ? (
-								<span className="text-white/30"> · contours every {interval} m</span>
+								<span className="text-white/50">, contours every{"\u00a0"}{interval}{"\u00a0"}m</span>
 							) : null}
 						</motion.span>
 					)}
@@ -1193,7 +1267,7 @@ function MapChrome({
 					<button
 						type="button"
 						onClick={onToggleViewFilter}
-						className="h-6 px-2 mr-1 text-[10px] rounded-[4px] bg-[var(--surface-face)]/90 shadow-key ring-1 ring-inset ring-[#edc446]/40 text-[#edc446] outline-none hover:ring-[#edc446]/80 focus-visible:ring-[#edc446]"
+						className="h-6 px-2 mr-1 text-[11px] rounded-[4px] bg-[var(--surface-face)]/90 shadow-key ring-1 ring-inset ring-[#edc446]/40 text-[#edc446] outline-none hover:ring-[#edc446]/80 focus-visible:ring-[#edc446]"
 						title="Explorer filtered to the origins in view (f)"
 					>
 						filtered to view · f
@@ -1228,7 +1302,7 @@ function ChromeButton({
 			aria-label={label}
 			title={label}
 			onClick={onClick}
-			className="grid size-6 place-items-center rounded-[4px] bg-[var(--surface-face)]/90 shadow-key ring-1 ring-inset ring-white/[0.06] text-white/55 outline-none transition-colors hover:text-white hover:ring-white/30 focus-visible:ring-white/60"
+			className="grid size-6 [@media(pointer:coarse)]:size-11 place-items-center rounded-[4px] bg-[var(--surface-face)]/90 shadow-key ring-1 ring-inset ring-white/[0.06] text-white/65 outline-none transition-colors hover:text-white hover:ring-white/30 focus-visible:ring-white/60"
 		>
 			{children}
 		</button>

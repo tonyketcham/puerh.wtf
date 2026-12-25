@@ -26,7 +26,7 @@ test.describe("RadarChart Component", () => {
 			"spices",
 			"wood",
 			"earth",
-			"nuts_roast",
+			"nuts & roast",
 			"cream",
 			"stone",
 			"umami",

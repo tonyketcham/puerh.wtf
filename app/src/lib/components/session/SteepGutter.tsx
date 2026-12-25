@@ -772,7 +772,7 @@ export default function SteepGutter({
 			ref={wrapperRef}
 			// until the Explorer docks (xl) there is no margin to hang the gutter in, so the column
 			// steps in to make room
-			className="relative flow-root pl-14 xl:pl-0"
+			className="relative flow-root pl-14 max-sm:pl-6 xl:pl-0"
 			data-steep-gutter
 			data-steep-mode={mode ?? undefined}
 		>
@@ -780,7 +780,7 @@ export default function SteepGutter({
 
 			<nav
 				aria-label="Steeps"
-				className="absolute top-0 bottom-0 left-0 xl:left-auto xl:right-[calc(100%+12px)] w-12 border-r border-white/[0.06] select-none font-fira-code"
+				className="absolute top-0 bottom-0 left-0 xl:left-auto xl:right-[calc(100%+12px)] w-[3.25rem] max-sm:w-6 max-sm:-left-1.5 max-sm:border-0 border-r border-white/[0.06] select-none font-fira-code"
 			>
 				{anchors.length > 0 ? (
 					<>
@@ -821,7 +821,7 @@ export default function SteepGutter({
 						{isControl && (
 							<motion.div
 								aria-hidden
-								className="absolute inset-x-0 flex justify-center gap-0.5 text-[9px] text-white/25"
+								className="absolute inset-x-0 flex justify-center gap-0.5 text-[11px] text-white/25"
 								style={{ top: railBottom + MARKER_H / 2 + 8 }}
 								initial={{ opacity: 0 }}
 								animate={{ opacity: 1 }}
@@ -833,8 +833,8 @@ export default function SteepGutter({
 						)}
 					</>
 				) : schedule.length > 0 && mode ? (
-					<div className="sticky top-[calc(var(--commandbar-h)+1.5rem)] flex flex-col gap-0.5">
-						<span className="pr-1.5 pb-1 text-[9px] text-right uppercase tracking-wider text-white/25">
+					<div className="max-sm:hidden sticky top-[calc(var(--commandbar-h)+1.5rem)] flex flex-col gap-0.5">
+						<span className="pr-1.5 pb-1 text-[11px] text-right text-white/50">
 							plan
 						</span>
 						<ol className="flex flex-col gap-0.5">
@@ -862,6 +862,32 @@ export default function SteepGutter({
 			</nav>
 
 			{children}
+
+			{/* a phone has no margin to spare for a plan the prose never mentions: it closes the notes,
+			    right above the radar it drives */}
+			{!anchors.length && schedule.length > 0 && mode && (
+				<div className="mt-10 sm:hidden">
+					<p className="text-[13px] text-white/60">The plan, steep by steep</p>
+					<ol className="grid grid-cols-8 mt-1">
+						{schedule.map((s) => (
+							<li key={s.n}>
+								<button
+									type="button"
+									onClick={() => goto(s.n, { scroll: false })}
+									aria-label={`Steep ${s.n}, ${s.seconds} seconds`}
+									aria-current={s.n === active ? "step" : undefined}
+									className={cn(
+										"w-full min-h-11 text-left text-[13px] tabular-nums rounded-sm outline-none transition-colors focus-visible:ring-1 focus-visible:ring-white/60",
+										s.n === active ? "text-[var(--liquor-text)]" : "text-white/75"
+									)}
+								>
+									{formatSeconds(s.seconds)}
+								</button>
+							</li>
+						))}
+					</ol>
+				</div>
+			)}
 		</div>
 	)
 }
@@ -915,8 +941,8 @@ function SteepMarker({
 				reduce ? { duration: 0 } : { ...SPRING_SNAPPY, delay: Math.min(index, 12) * 0.035 }
 			}
 			className={cn(
-				"group relative flex items-center justify-between w-full h-5 pl-px pr-1.5 rounded-sm outline-none cursor-pointer",
-				"text-[10px] leading-none tabular-nums",
+				"group relative flex items-center justify-between w-full h-5 pl-px pr-1 rounded-sm outline-none cursor-pointer",
+				"text-[11px] leading-none tabular-nums",
 				"hover:bg-white/[0.04] focus-visible:ring-1 focus-visible:ring-[rgb(var(--liquor-text-rgb)/0.8)]"
 			)}
 		>
@@ -930,25 +956,25 @@ function SteepMarker({
 			)}
 			<span
 				className={cn(
-					"relative grid place-items-center size-[18px] rounded-full border text-[9px] font-semibold",
+					"relative grid place-items-center shrink-0 size-[18px] rounded-full border text-[11px] font-semibold",
 					"transition-[background-color,border-color,color] duration-200",
 					active
 						? "bg-[var(--liquor)] border-[var(--liquor)] text-[var(--liquor-ink)]"
 						: passed
 						? "bg-background border-[rgb(var(--liquor-text-rgb)/0.55)] text-white/75"
-						: "bg-background border-white/15 text-white/45 group-hover:border-white/30 group-hover:text-white/75"
+						: "bg-background border-white/15 text-white/60 group-hover:border-white/30 group-hover:text-white/95"
 				)}
 			>
 				{label}
 			</span>
 			<span
 				className={cn(
-					"relative transition-colors duration-200",
+					"relative max-sm:hidden transition-colors duration-200",
 					active
 						? "text-white/90"
 						: passed
-						? "text-white/45"
-						: "text-white/30 group-hover:text-white/60"
+						? "text-white/60"
+						: "text-white/50 group-hover:text-white/80"
 				)}
 			>
 				{time}

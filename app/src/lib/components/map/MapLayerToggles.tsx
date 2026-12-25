@@ -21,7 +21,7 @@ export default function MapLayerToggles({ className }: { className?: string }) {
 			className={cn("flex items-stretch", className)}
 			data-recording-key="map-layer-toggles"
 		>
-			<span className="flex items-center pr-1.5 text-white/30">layers</span>
+			<span className="flex items-center pr-1.5 text-white/50">layers</span>
 			{MAP_LAYERS.map(({ id, label, title }) => {
 				const on = layers[id]
 				return (
@@ -32,9 +32,9 @@ export default function MapLayerToggles({ className }: { className?: string }) {
 						title={title}
 						onClick={() => toggle(id)}
 						className={cn(
-							"flex items-center gap-1.5 px-1.5 outline-none transition-colors",
+							"flex items-center gap-1.5 px-1.5 shrink-0 whitespace-nowrap outline-none transition-colors",
 							"hover:bg-white/[0.06] focus-visible:bg-white/[0.08]",
-							on ? "text-white/80" : "text-white/35 hover:text-white/70"
+							on ? "text-white/80" : "text-white/50 hover:text-white/90"
 						)}
 					>
 						<span aria-hidden className="relative grid size-2 place-items-center">

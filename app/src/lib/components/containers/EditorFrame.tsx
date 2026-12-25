@@ -16,9 +16,12 @@ import { cn } from "@/lib/utils/cn"
  */
 export default function EditorFrame({
 	panel,
+	after,
 	children,
 }: {
 	panel?: ReactNode
+	/** closes the page: under the column, and on a phone under the panel too */
+	after?: ReactNode
 	children: ReactNode
 }) {
 	return (
@@ -33,6 +36,12 @@ export default function EditorFrame({
 			</div>
 
 			{panel && <PropertiesPanel>{panel}</PropertiesPanel>}
+
+			{after && (
+				<div className={cn("@container/editor min-w-0 w-full pt-6", panel && "mx-auto max-w-(--editor-max)")}>
+					{after}
+				</div>
+			)}
 		</div>
 	)
 }

@@ -8,17 +8,15 @@ import type { Vendor } from "../types/vendor"
 import type { Category } from "../types/category"
 import Panel from "./containers/Panel"
 import {
-	Activity,
 	useCallback,
 	useDeferredValue,
 	useEffect,
-	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
 } from "react"
 import { usePathname } from "next/navigation"
-import { LayoutGroup, MotionConfig, useReducedMotion } from "motion/react"
+import { MotionConfig } from "motion/react"
 import { useAtom, useAtomValue, useStore } from "jotai"
 import "simplebar-react/dist/simplebar.min.css"
 import {
@@ -32,6 +30,7 @@ import {
 import { filtersAtom, replaceFilters } from "@/lib/store/filterState"
 import { sessionMatchesDescriptor } from "@/lib/descriptors"
 import { LEGACY_ORIGIN_SLUGS, originChain } from "@/lib/origins"
+import { lexiconOf } from "@/lib/lexicon"
 import { buildRelationIndex, sessionsOf } from "@/lib/relations"
 import type { PageKind } from "@/lib/peek"
 import { descriptorAtom, explorerSortAtom, relationIndexAtom } from "@/lib/store/sessionAtom"
@@ -40,24 +39,23 @@ import SessionSortToggle from "@/lib/components/explorer/SessionSortToggle"
 import YearRuler from "@/lib/components/explorer/YearRuler"
 import FilterTokens, { type FilterToken } from "@/lib/components/explorer/FilterTokens"
 import DescriptorReferences from "@/lib/components/explorer/DescriptorReferences"
-import ActivityRail, {
-	EXPLORER_PANEL_ID,
-	explorerTabId,
-} from "@/lib/components/explorer/ActivityRail"
+import SheetStack from "@/lib/components/explorer/SheetStack"
+import Specimen, { measuredCups } from "@/lib/components/explorer/specimens"
+import FlatEntityView from "@/lib/components/explorer/FlatEntityView"
+import LiquorView from "@/lib/components/explorer/LiquorView"
+import { sectionOf } from "@/lib/components/explorer/sections"
 import OriginsView from "@/lib/components/explorer/OriginsView"
 import VendorsView from "@/lib/components/explorer/VendorsView"
 import StylesView from "@/lib/components/explorer/StylesView"
 import LexiconView from "@/lib/components/explorer/LexiconView"
-import { PaneRevealContext } from "@/lib/components/explorer/paneReveal"
 import {
-	EXPLORER_VIEWS,
 	explorerHoverAtom,
 	explorerViewAtom,
 	explorerDrawerOpenAtom,
 	EXPLORER_DOCK_QUERY,
 	type ExplorerView,
 } from "@/lib/components/explorer/state"
-import { stripSlash } from "@/lib/components/explorer/views"
+import { countBy, stripSlash } from "@/lib/components/explorer/views"
 import { EXPLORER_DRAWER_ID } from "@/lib/components/explorer/ExplorerToggle"
 import { useMediaQuery } from "@/lib/utils/useMediaQuery"
 import { useFocusTrap } from "@/lib/utils/useFocusTrap"
@@ -108,84 +106,6 @@ const FACET_KIND: Record<FacetKey, string> = {
 }
 
 /**
- * The views' slide: Motion's spring from before (stiffness 520, damping 38), fitted with a
- * cubic-bezier (within 0.5px of it over the 14px travel, overshoot included). A cubic-bezier
- * rather than a sampled linear() curve because WebKit only hands an element's transform and
- * opacity animations to the compositor when every one of them uses an easing Core Animation
- * can run; with linear() both stayed on the main thread and froze whenever a switch kept it
- * busy (the recording held a half-faded overlap for ~7 frames, then snapped).
- */
-const VIEW_SLIDE = { duration: 400, easing: "cubic-bezier(0.33, 0.69, 0.07, 1.11)" } as const
-const VIEW_SHIFT = 14
-/** Motion's default ease for a tween */
-const FADE_EASE = "cubic-bezier(0.25, 0.1, 0.35, 1)"
-
-/**
- * Slide the incoming pane in and the outgoing one out as Web Animations on transform and
- * opacity only, so they run on the compositor however busy the main thread is. Each starts
- * from wherever the pane is now, so a switch mid-slide turns it around without a jump.
- *
- * The animations are created paused, so the frame that reveals the pane already shows their
- * first keyframe, and only start two frames later: revealing a pane re-runs its effects, and
- * a clock started at commit spent that work's frames before anything was painted (the first
- * frame the recording showed was already half way through the fade).
- */
-function slidePane(
-	el: HTMLElement,
-	to: "in" | "out",
-	direction: number,
-	reduce: boolean,
-	running: Map<HTMLElement, Animation[]>
-) {
-	const prior = running.get(el) ?? []
-	// caught mid-slide (or still held at its start): carry on from where it is. Otherwise from
-	// rest, ignoring any fill a finished exit left on a pane that has since been hidden.
-	const midflight = prior.some((a) => a.playState === "running" || a.playState === "paused")
-	const style = midflight ? getComputedStyle(el) : null
-	for (const a of prior) a.cancel()
-	const shift = `translateX(${direction * (to === "in" ? VIEW_SHIFT : -VIEW_SHIFT)}px)`
-	const from =
-		to === "in"
-			? { transform: style?.transform ?? shift, opacity: Number(style?.opacity ?? 0) }
-			: { transform: style?.transform ?? "none", opacity: Number(style?.opacity ?? 1) }
-	const animations = [
-		el.animate(
-			{ opacity: [from.opacity, to === "in" ? 1 : 0] },
-			{ duration: reduce ? 120 : 160, easing: FADE_EASE, fill: "both" }
-		),
-	]
-	if (!reduce)
-		animations.push(
-			el.animate(
-				{ transform: [from.transform, to === "in" ? "none" : shift] },
-				{ ...VIEW_SLIDE, fill: "both" }
-			)
-		)
-	for (const a of animations) a.pause()
-	el.style.willChange = "transform, opacity"
-	running.set(el, animations)
-	requestAnimationFrame(() =>
-		requestAnimationFrame(() => {
-			if (running.get(el) === animations) for (const a of animations) a.play()
-		})
-	)
-	const done = Promise.all(animations.map((a) => a.finished))
-	done.then(
-		() => {
-			if (running.get(el) !== animations) return
-			el.style.willChange = ""
-			// an arrived pane drops its fill; a departed one keeps it until Activity hides it
-			if (to === "in") {
-				for (const a of animations) a.cancel()
-				running.delete(el)
-			}
-		},
-		() => {}
-	)
-	return done
-}
-
-/**
  * Below xl the Explorer is a modal drawer: a navigation puts it away, Escape closes it, focus
  * moves in when it opens and back to the masthead toggle when it closes, and the page under
  * it holds still. Docked (xl and up) none of this applies.
@@ -225,11 +145,10 @@ function useDrawer(pathname: string | null) {
 }
 
 /**
- * The left sidebar: site header plus the Explorer panel. An activity rail switches the panel
- * between Sessions (the file tree) and the entity views, Origins (a tree), Vendors, Styles
- * and the flavor Lexicon (plan §2.1, §2.5). The vintage ruler and the filter tokens sit
- * above every view: filters narrow the entity views' counts too, each view ignoring its own
- * facet.
+ * The left sidebar: site header plus the Explorer, which is also the site's contents page. The
+ * vintage ruler and the filter tokens sit over a stack of eight sheets, one per section
+ * (SheetStack), and narrow all of them: every count and every spine's picture is redrawn, each
+ * list ignoring its own facet.
  */
 export default function Explorer({ sessions, vendors, categories, recordingKey }: ExplorerProps) {
 	const { q, setQ, facets, setFacets, filters, pathname } = useFilters()
@@ -237,7 +156,6 @@ export default function Explorer({ sessions, vendors, categories, recordingKey }
 	const [sort, setSort] = useAtom(explorerSortAtom)
 	const [view, setView] = useAtom(explorerViewAtom)
 	const [hover, setHover] = useAtom(explorerHoverAtom)
-	const reduce = useReducedMotion()
 	const { drawerOpen, closeDrawer, drawerRef } = useDrawer(pathname)
 
 	const query = q.toLowerCase().trim()
@@ -283,6 +201,8 @@ export default function Explorer({ sessions, vendors, categories, recordingKey }
 	const originsPool = useMemo(() => poolExcept("origins"), [sessions, facets, query, filteredSessions])
 	const vendorsPool = useMemo(() => poolExcept("vendors"), [sessions, facets, query, filteredSessions])
 	const stylesPool = useMemo(() => poolExcept("styles"), [sessions, facets, query, filteredSessions])
+	const cultivarsPool = useMemo(() => poolExcept("cultivars"), [sessions, facets, query, filteredSessions])
+	const vesselsPool = useMemo(() => poolExcept("vessels"), [sessions, facets, query, filteredSessions])
 	/* eslint-enable react-hooks/exhaustive-deps */
 	// display order (sessions arrive newest first, so date needs no sort)
 	const orderedSessions = useMemo(
@@ -301,12 +221,9 @@ export default function Explorer({ sessions, vendors, categories, recordingKey }
 				title: "Sessions",
 				children: sortedSessions,
 				total: hasAnyFilter(filters) ? sessions.length : undefined,
-				actions: (
-					<SessionSortToggle value={sort} onChange={setSort} recordingKey="explorer-session-sort" />
-				),
 			},
 		],
-		[sortedSessions, filters, sessions.length, sort, setSort]
+		[sortedSessions, filters, sessions.length]
 	)
 
 	// Descriptor "find references"
@@ -429,58 +346,73 @@ export default function Explorer({ sessions, vendors, categories, recordingKey }
 
 	const filtered = hasAnyFilter({ q, facets })
 
-	// views slide toward the side of the rail they were picked from
-	const [direction, setDirection] = useState(0)
+	// what each sheet holds under the filters
+	const pools = useMemo<Record<ExplorerView, readonly ExplorerSession[]>>(
+		() => ({
+			sessions: filteredSessions,
+			origins: originsPool,
+			vendors: vendorsPool,
+			styles: stylesPool,
+			cultivars: cultivarsPool,
+			teaware: vesselsPool,
+			lexicon: filteredSessions,
+			liquor: filteredSessions,
+		}),
+		[filteredSessions, originsPool, vendorsPool, stylesPool, cultivarsPool, vesselsPool]
+	)
+	const counts = useMemo<Record<ExplorerView, number>>(() => {
+		const passing = new Set(filteredSessions.map((s) => s._slug))
+		return {
+			sessions: filteredSessions.length,
+			origins: countBy(originsPool, "origin").size,
+			vendors: countBy(vendorsPool, "vendor").size,
+			styles: countBy(stylesPool, "style").size,
+			cultivars: countBy(cultivarsPool, "cultivar").size,
+			teaware: countBy(vesselsPool, "vessel").size,
+			lexicon: lexiconOf(index.sessions).paged.filter(
+				(e) => !filtered || e.listed.some((slug) => passing.has(slug))
+			).length,
+			liquor: measuredCups(filteredSessions).length,
+		}
+	}, [filtered, filteredSessions, originsPool, vendorsPool, stylesPool, cultivarsPool, vesselsPool, index])
+	// the pictures may trail the ruler by a frame; the numbers and the open list don't
+	const pictured = useDeferredValue(pools)
+
+	const [animate, setAnimate] = useState(false)
 	const store = useStore()
 	const changeView = useCallback(
 		(next: ExplorerView) => {
-			const current = store.get(explorerViewAtom)
-			setDirection(Math.sign(EXPLORER_VIEWS.indexOf(next) - EXPLORER_VIEWS.indexOf(current)))
+			setAnimate(true)
 			setView(next)
-			// the hovered row is about to be hidden without a pointerleave
+			// the hovered row is about to be covered without a pointerleave
 			setHover(null)
 		},
-		[store, setView, setHover]
+		[setView, setHover]
 	)
 
+	// the open sheet is the section you're in, so a page's siblings are at hand. A session leaves
+	// the reader's pick alone, and so does arriving on the home page.
+	const section = sectionOf(pathname ?? "/")
+	const reading = (pathname ?? "").startsWith("/sessions/")
+	const lastPlace = useRef<string | null>(null)
+	useEffect(() => {
+		const place = reading ? "reading" : section
+		const last = lastPlace.current
+		lastPlace.current = place
+		if (last === place || reading || !section) return
+		if (last === null && section === "sessions") return
+		if (store.get(explorerViewAtom) === section) return
+		if (last === null) setView(section)
+		else changeView(section)
+	}, [section, reading, store, setView, changeView])
+
 	/*
-	 * The rail answers a tap at once (it reads `view`); the panes follow `shown`, a deferred copy
-	 * React may render after the pill has started to move and abandon if another tab is tapped
-	 * first. Every view stays mounted in an <Activity>: hidden ones keep their rows and state,
-	 * pre-render at idle priority and pause their effects, so a switch reveals a pane rather
-	 * than building one. The outgoing pane stays visible (out of flow, inert) for its exit.
+	 * The sheets answer a tap at once (they read `view`); the lists follow `shown`, a deferred copy
+	 * React may render after the sheets have started to move and abandon if another is tapped
+	 * first. Every list stays mounted in an <Activity>: hidden ones keep their rows and state,
+	 * pre-render at idle priority and pause their effects.
 	 */
 	const shown = useDeferredValue(view)
-	const [settledView, setSettledView] = useState(shown)
-	const [leaving, setLeaving] = useState<ExplorerView | null>(null)
-	const [reveals, setReveals] = useState<Partial<Record<ExplorerView, number>>>({})
-	if (settledView !== shown) {
-		setSettledView(shown)
-		setReveals((r) => ({ ...r, [shown]: (r[shown] ?? 0) + 1 }))
-		// direction 0: the remembered view arriving after hydration, which only appears
-		setLeaving(direction === 0 ? null : settledView)
-	}
-	const paneRefs = useRef<Partial<Record<ExplorerView, HTMLDivElement | null>>>({})
-	const animations = useRef(new Map<HTMLElement, Animation[]>())
-	const slidFrom = useRef(shown)
-	useLayoutEffect(() => {
-		const from = slidFrom.current
-		if (from === shown) return
-		slidFrom.current = shown
-		const incoming = paneRefs.current[shown]
-		if (incoming) {
-			if (direction === 0) {
-				for (const a of animations.current.get(incoming) ?? []) a.cancel()
-				animations.current.delete(incoming)
-			} else slidePane(incoming, "in", direction, !!reduce, animations.current)
-		}
-		const outgoing = paneRefs.current[from]
-		if (!outgoing || direction === 0) return
-		slidePane(outgoing, "out", direction, !!reduce, animations.current).then(
-			() => setLeaving((l) => (l === from ? null : l)),
-			() => {}
-		)
-	}, [shown, direction, reduce])
 
 	// a lexicon word's "find all references": pin it and show the sessions that list it
 	const findReferences = useCallback(
@@ -516,6 +448,7 @@ export default function Explorer({ sessions, vendors, categories, recordingKey }
 						referenceSlugs={references?.visible ?? null}
 						order={sort}
 						data={sessionTreeData}
+						rootless
 					/>
 				)
 			case "origins":
@@ -524,6 +457,12 @@ export default function Explorer({ sessions, vendors, categories, recordingKey }
 				return <VendorsView {...viewProps} pool={vendorsPool} vendors={vendors} />
 			case "styles":
 				return <StylesView {...viewProps} pool={stylesPool} categories={categories} />
+			case "cultivars":
+				return <FlatEntityView {...viewProps} kind="cultivar" pool={cultivarsPool} />
+			case "teaware":
+				return <FlatEntityView {...viewProps} kind="vessel" pool={vesselsPool} />
+			case "liquor":
+				return <LiquorView pool={filteredSessions} pathname={viewProps.pathname} />
 			case "lexicon":
 				return (
 					<LexiconView {...viewProps} pool={filteredSessions} onFindReferences={findReferences} />
@@ -549,7 +488,7 @@ export default function Explorer({ sessions, vendors, categories, recordingKey }
 				// over the page from the masthead's toggle (CSS places it, so nothing jumps on hydration)
 				className={cn(
 					"fixed top-0 left-0 bottom-[var(--statusbar-h)] flex flex-col pointer-events-none font-fira-code outline-none",
-					"xl:z-20 xl:w-[var(--explorer-w)] xl:p-6 xl:space-y-8 2xl:p-8 2xl:space-y-10",
+					"xl:z-20 xl:w-[var(--explorer-w)] xl:p-6 xl:space-y-5 2xl:p-8 2xl:space-y-7",
 					"max-xl:z-[45] max-xl:w-[min(22rem,calc(100vw-2.5rem))] max-xl:p-3 max-xl:duration-300 max-xl:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
 					// visible at once on the way in (so it can take focus), hidden only once it is out
 					drawerOpen
@@ -566,85 +505,60 @@ export default function Explorer({ sessions, vendors, categories, recordingKey }
 			>
 				{/* the drawer sits under the compact masthead, which already carries the mark */}
 				<SiteHeader className="max-xl:hidden" />
-
-				{/* The actual sidebar panel. Make this interactive. */}
-				<Panel className="flex-1 contain-size explorer-panel" verticalOnly>
-					<div className="relative">
-						{/* header: the activity rail (a tablist), concentric with the panel: its 15px inner radius
-						    less this 6px inset gives the tabs their 9px radius */}
-						<div className="sticky top-0 z-10 p-0 surface-strip">
-							<div className="flex items-center gap-1.5 p-1.5 overflow-hidden backdrop-blur-xl bg-panel-header-bg surface-grain">
-								<h2 className="sr-only">Explorer</h2>
-								<div className="flex-1 min-w-0">
-									<ActivityRail value={view} onChange={changeView} recordingKey="explorer-rail" />
-								</div>
-								<button
-									type="button"
-									onClick={closeDrawer}
-									aria-label="Close Explorer"
-									className="grid w-7 h-7 rounded-[9px] outline-none shrink-0 place-items-center text-white/45 hover:text-white hover:bg-white/[0.06] focus-visible:ring-1 focus-visible:ring-white/50 xl:hidden"
-								>
-									<X size={14} strokeWidth={1.75} aria-hidden />
-								</button>
-							</div>
-						</div>
-						<div className="p-4">
-							<AuthoringNav view={view} />
-							<YearRuler
-								sessions={sessions}
-								filteredSessions={sessionsExceptYears}
-								activeYears={facets.years}
-								onYearsChange={onYearsChange}
-								previewYears={shown === "sessions" ? null : previewYears}
-							/>
-							<FilterTokens tokens={tokens} onClearAll={clearAll} />
-							{/* only a pinned descriptor earns the bar (it shifts the tree); a hover preview
-							    just dims rows and drops in dots, which costs no layout */}
-							<DescriptorReferences
-								descriptor={descriptor?.pinned ? descriptor : null}
-								total={references?.total ?? 0}
-								hidden={references ? references.total - references.visible.length : 0}
-								onTogglePin={togglePin}
-								onClear={clearDescriptor}
-							/>
-							{/* only the shown pane is the tabpanel; a pane on its way out is inert and out of flow */}
-							<div className="relative">
-								{EXPLORER_VIEWS.map((v) => {
-									const current = v === shown
-									const departing = !current && v === leaving
-									return (
-										<Activity key={v} mode={current || departing ? "visible" : "hidden"}>
-											{/* marks replay their entrance on each reveal (see paneReveal) */}
-											<PaneRevealContext value={reveals[v] ?? 0}>
-												{/* each view scopes its current-row highlight, so it never flies between views */}
-												<LayoutGroup id={`explorer-${v}`}>
-													<div
-														ref={(el) => {
-															paneRefs.current[v] = el
-														}}
-														id={current ? EXPLORER_PANEL_ID : undefined}
-														role={current ? "tabpanel" : undefined}
-														aria-labelledby={current ? explorerTabId(v) : undefined}
-														aria-hidden={departing || undefined}
-														inert={departing || undefined}
-														data-explorer-pane={v}
-														className={cn(departing && "absolute inset-x-0 top-0 pointer-events-none")}
-													>
-														{/* entity rows run a little wider than the padding: names need the room */}
-														{v === "sessions" ? (
-															renderView(v)
-														) : (
-															<div className="-mx-2">{renderView(v)}</div>
-														)}
-													</div>
-												</LayoutGroup>
-											</PaneRevealContext>
-										</Activity>
-									)
-								})}
-							</div>
-						</div>
+				<Panel className="flex-1 contain-size explorer-panel" bare>
+					<h2 className="sr-only">Explorer</h2>
+					<div className="relative shrink-0 px-4 pt-4 max-h-[45%] overflow-y-auto max-xl:pr-14">
+						<button
+							type="button"
+							onClick={closeDrawer}
+							aria-label="Close Explorer"
+							className="absolute top-2 right-2 grid size-9 rounded-[9px] outline-none place-items-center text-white/60 hover:text-white hover:bg-white/[0.06] focus-visible:ring-1 focus-visible:ring-white/50 xl:hidden"
+						>
+							<X size={16} strokeWidth={1.75} aria-hidden />
+						</button>
+						<YearRuler
+							sessions={sessions}
+							filteredSessions={sessionsExceptYears}
+							activeYears={facets.years}
+							onYearsChange={onYearsChange}
+							previewYears={shown === "sessions" ? null : previewYears}
+						/>
+						<FilterTokens tokens={tokens} onClearAll={clearAll} />
 					</div>
+					<SheetStack
+						view={view}
+						shown={shown}
+						onChange={changeView}
+						section={section}
+						pathname={viewProps.pathname}
+						animate={animate}
+						counts={counts}
+						onNavigate={closeDrawer}
+						specimen={(v) => <Specimen view={v} pool={pictured[v]} index={index} />}
+						actions={(v) =>
+							v === "sessions" ? (
+								<SessionSortToggle value={sort} onChange={setSort} recordingKey="explorer-session-sort" />
+							) : null
+						}
+					>
+						{(v) => (
+							<>
+								{v === shown && <AuthoringNav view={v} />}
+								{/* only a pinned descriptor earns the bar (it shifts the tree); a hover preview
+								    just dims rows and drops in dots, which costs no layout */}
+								{v === "sessions" && (
+									<DescriptorReferences
+										descriptor={descriptor?.pinned ? descriptor : null}
+										total={references?.total ?? 0}
+										hidden={references ? references.total - references.visible.length : 0}
+										onTogglePin={togglePin}
+										onClear={clearDescriptor}
+									/>
+								)}
+								{renderView(v)}
+							</>
+						)}
+					</SheetStack>
 				</Panel>
 			</div>
 		</MotionConfig>

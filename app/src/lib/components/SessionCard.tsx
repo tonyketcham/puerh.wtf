@@ -15,9 +15,11 @@ import {
 import { getLiquorColor, liquorVarsFromColor } from "../liquor"
 import { splitOriginTrail } from "../relations"
 import { formatTemp, ratio } from "../steeps"
+import { formatAmount } from "@/lib/steeps"
 import { cn } from "../utils/cn"
 import { radarAccent } from "./dataviz/radar/geometry"
 import MiniRadar from "./dataviz/radar/MiniRadar"
+import VesselGlyph from "./entity/vessel/VesselGlyph"
 import { TapedCard } from "./TornTape"
 import { depthMapOf } from "@/lib/depthMaps"
 
@@ -63,13 +65,18 @@ function tapeAgeFactor(days: number | null): number {
 /** 2022-07-06T… → 2022.07.06 */
 const stampDate = (date: string) => date.slice(0, 10).replace(/-/g, ".")
 
-const trimNum = (n: number) => String(Math.round(n * 10) / 10)
+
+const ORIGIN_NOTE: Record<string, string> = {
+	blend: "a blend",
+	undisclosed: "origin undisclosed",
+	unknown: "origin unknown",
+}
 
 /** Where it grew, as one label: the leaf origin, or the deepest place a blend's origins share. */
 function originLabel(session: CardSession) {
 	const { common, tails } = splitOriginTrail(session.origin)
 	const at = common[common.length - 1]
-	if (!at) return session.origin_note ? { title: session.origin_note } : null
+	if (!at) return session.origin_note ? { title: ORIGIN_NOTE[session.origin_note] ?? session.origin_note } : null
 	return { title: at.title, hanzi: at.hanzi, more: tails.length }
 }
 
@@ -90,10 +97,11 @@ function cardModel(session: CardSession) {
 		brew: [
 			temp && `${temp.c}°C`,
 			(grams || ml) &&
-				[grams && `${trimNum(grams)}g`, ml && `${trimNum(ml)}ml`].filter(Boolean).join(" / "),
+				[grams && `${formatAmount(grams)}g`, ml && `${formatAmount(ml)}ml`].filter(Boolean).join(" / "),
 			ratio(grams, ml),
 		].filter(Boolean) as string[],
 		vessel: session.vessel?.[0]?.title ?? brewing?.vessel ?? null,
+		pot: session.vessel?.[0] ?? null,
 		vendor: session.vendor?.[0]?.title ?? null,
 		cultivar: session.cultivar?.map((c) => c.title).join(", ") || null,
 	}
@@ -175,14 +183,14 @@ function RowLayout({ session, m, note }: LayoutProps) {
 				<Meta m={m}>
 					<span className="flex-1" />
 					{m.leafAge && (
-						<span className="hidden @2xl:inline shrink-0 normal-case tracking-normal text-white/30">
+						<span className="hidden @2xl:inline shrink-0 normal-case tracking-normal text-white/50">
 							aged {m.leafAge} ·
 						</span>
 					)}
 					<Stamp date={session.date} />
 				</Meta>
 				<Note note={note} />
-				<Title session={session} className="text-base @lg:text-xl truncate" />
+				<Title session={session} className="text-[17px] @lg:text-xl truncate" />
 				<Excerpt session={session} className="text-xs @lg:text-[13px] line-clamp-2" />
 			</div>
 
@@ -234,7 +242,7 @@ function TileLayout({ session, m, note }: LayoutProps) {
 					<Radar m={m} className="size-8 @xl/log:size-10 @xl/log:@lg:size-14" />
 					<Rating rating={m.rating} />
 					<span className="flex-1" />
-					<span className="text-[10px] leading-none text-right tabular-nums text-white/30">
+					<span className="text-[11px] leading-none text-right tabular-nums text-white/50">
 						{m.leafAge && <span className="block mb-1">aged {m.leafAge}</span>}
 						<Stamp date={session.date} />
 					</span>
@@ -297,7 +305,7 @@ function Specs({
 	const rows = (
 		[
 			["aged", aged && m.leafAge && `${m.leafAge} at tasting`],
-			["brew", m.brew.length > 0 && m.brew.join(" · ")],
+			["brew", m.brew.length > 0 && m.brew.join("  ")],
 			["vessel", m.vessel],
 			["vendor", m.vendor],
 			["cultivar", m.cultivar],
@@ -308,14 +316,14 @@ function Specs({
 	return (
 		<dl
 			className={cn(
-				"grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[11px] leading-4",
+				"grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-xs leading-4",
 				className
 			)}
 		>
 			{rows.map(([label, value]) => (
 				<div key={label} className="contents">
-					<dt className="text-white/30">{label}</dt>
-					<dd className="truncate tabular-nums text-white/75">{value}</dd>
+					<dt className="text-white/50">{label}</dt>
+					<dd className={cn("truncate text-white/80", label === "brew" && "tabular-nums")}>{value}</dd>
 				</div>
 			))}
 		</dl>
@@ -341,20 +349,24 @@ function Photo({ m, className }: { m: Model; className?: string }) {
 					className="object-cover w-full h-full image-zoom"
 				/>
 			) : (
-				// no photo: the cup seen from above, filled with this tea's liquor
-				<div className="grid w-full h-full place-items-center bg-[rgb(var(--liquor-rgb)/0.07)]">
-					<span
-						aria-hidden
-						className="rounded-full size-12 bg-[var(--liquor)] ring-4 ring-white/[0.07] shadow-[inset_0_0_0_6px_rgb(0_0_0/0.18)] transition-transform duration-500 ease-out group-hover:scale-105"
+				// nobody photographed it, so nothing is known of its color: the pot it came from, empty
+				<div className="grid w-full h-full place-items-center bg-white/[0.025]">
+					<VesselGlyph
+						kind={m.pot?.kind}
+						title={m.pot?.title}
+						draw={false}
+						className="w-1/2 max-w-24 -translate-y-1 text-[#fff2ca]/45 transition-[color,translate] duration-500 ease-out group-hover:-translate-y-1.5 group-hover:text-[#fff2ca]/80"
 					/>
 				</div>
 			)}
 			{/* the liquor, as a strip pulled along the photo's foot */}
-			<span
-				aria-hidden
-				data-morph-over
-				className="absolute inset-x-0 bottom-0 h-[3px] bg-[var(--liquor)] origin-left scale-x-[0.18] transition-transform duration-500 ease-out group-hover:scale-x-100"
-			/>
+			{m.liquor.measured && (
+				<span
+					aria-hidden
+					data-morph-over
+					className="absolute inset-x-0 bottom-0 h-[3px] bg-[var(--liquor)] origin-left scale-x-[0.18] transition-transform duration-500 ease-out group-hover:scale-x-100"
+				/>
+			)}
 		</div>
 	)
 }
@@ -374,7 +386,7 @@ function YearTag({
 			// stands in front of the photo: the morph's overlay stays open over it at first (imageMorph.ts)
 			data-morph-over
 			className={cn(
-				"absolute z-10 px-1.5 pt-1 pb-0.5 leading-none rounded-[3px] border border-[rgb(var(--liquor-text-rgb)/0.35)] bg-[#121012] font-rock-3d text-[var(--liquor-text)] pointer-events-none select-none shadow-[0_2px_8px_rgb(0_0_0/0.6)] transition-transform duration-300 ease-out group-hover:-translate-y-0.5",
+				"absolute z-10 px-2 py-1.5 leading-none tracking-[0.06em] tabular-nums rounded-[3px] border border-[rgb(var(--liquor-text-rgb)/0.35)] bg-[#121012] text-[var(--liquor-text)] pointer-events-none select-none shadow-[0_2px_8px_rgb(0_0_0/0.6)] transition-transform duration-300 ease-out group-hover:-translate-y-0.5",
 				className
 			)}
 		>
@@ -387,7 +399,7 @@ function YearTag({
 function Meta({ m, children }: { m: Model; children?: ReactNode }) {
 	const { teaStyle, origin } = m
 	return (
-		<p className="flex items-center min-w-0 gap-1.5 text-[10px] leading-4 tracking-[0.12em] uppercase text-white/40 whitespace-nowrap">
+		<p className="flex items-center min-w-0 gap-1.5 text-[11px] leading-4 text-white/60 whitespace-nowrap">
 			{teaStyle && (
 				<span className="flex items-center gap-1.5 shrink-0 text-white/60">
 					<span
@@ -405,11 +417,11 @@ function Meta({ m, children }: { m: Model; children?: ReactNode }) {
 					</span>
 					<span className="truncate">
 						{"hanzi" in origin && origin.hanzi && (
-							<span className="mr-1 tracking-normal text-white/55">{origin.hanzi}</span>
+							<span className="mr-1 tracking-normal text-white/65">{origin.hanzi}</span>
 						)}
 						{origin.title}
 						{"more" in origin && !!origin.more && (
-							<span className="text-white/25"> +{origin.more}</span>
+							<span className="text-white/50"> +{origin.more}</span>
 						)}
 					</span>
 				</>
@@ -422,8 +434,8 @@ function Meta({ m, children }: { m: Model; children?: ReactNode }) {
 function Note({ note }: { note?: string | null }) {
 	if (!note) return null
 	return (
-		<p className="truncate text-[10px] leading-4 text-[rgb(var(--liquor-text-rgb)/0.75)]">
-			{`// ${note}`}
+		<p className="truncate text-[11px] leading-4 text-[rgb(var(--liquor-text-rgb)/0.75)]">
+			{note}
 		</p>
 	)
 }
@@ -447,7 +459,7 @@ function Excerpt({ session, className }: { session: CardSession; className?: str
 	return (
 		<p
 			className={cn(
-				"leading-relaxed text-white/50 transition-colors duration-200 group-hover:text-white/70",
+				"leading-relaxed text-white/65 transition-colors duration-200 group-hover:text-white/90",
 				className
 			)}
 		>
@@ -458,7 +470,7 @@ function Excerpt({ session, className }: { session: CardSession; className?: str
 
 function Stamp({ date }: { date: string }) {
 	return (
-		<time dateTime={date} className="tracking-normal shrink-0 tabular-nums text-white/30">
+		<time dateTime={date} className="tracking-normal shrink-0 tabular-nums text-white/50">
 			{stampDate(date)}
 		</time>
 	)
@@ -472,8 +484,8 @@ function Radar({ m, className }: { m: Model; className: string }) {
 			className={cn("shrink-0", className)}
 		/>
 	) : (
-		<span className={cn("grid shrink-0 place-items-center text-[9px] text-white/20", className)}>
-			{"// no profile"}
+		<span className={cn("grid shrink-0 place-items-center text-[11px] text-white/50", className)}>
+			no profile
 		</span>
 	)
 }
@@ -481,7 +493,7 @@ function Radar({ m, className }: { m: Model; className: string }) {
 function Rating({ rating }: { rating: number | null }) {
 	if (!isRated(rating)) return null
 	return (
-		<span className="text-[10px] leading-none tabular-nums text-white/25">
+		<span className="text-[11px] leading-none tabular-nums text-white/50">
 			<span className="text-sm text-white/80">{Math.round(rating)}</span>/100
 		</span>
 	)

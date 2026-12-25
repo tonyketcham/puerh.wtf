@@ -180,14 +180,14 @@ export function SupplyTags({ vendors, camera }: { vendors: Vendor[]; camera: Cam
 				>
 					<span className="absolute -left-1 -top-1 size-2 rotate-45 ring-1 ring-[#fff2ca]/70 bg-[#121012]" />
 					{/* to the left: origin labels sit to the right of their rings */}
-					<span className="absolute right-3 top-0 -translate-y-1/2 flex flex-col items-end gap-px px-1 py-0.5 rounded-[3px] bg-[#121012]/85 text-[10px] leading-tight text-white/60 map-label whitespace-nowrap">
+					<span className="absolute right-3 top-0 -translate-y-1/2 flex flex-col items-end gap-px px-1 py-0.5 rounded-[3px] bg-[#121012]/85 text-[11px] leading-tight text-white/60 map-label whitespace-nowrap">
 						{g.vendors.map((v) => (
 							<span key={v.slug}>
-								<span className="text-white/35">@</span>
+								<span className="text-white/50">@</span>
 								{v.title}
 							</span>
 						))}
-						<span className="text-white/30">{g.place}</span>
+						<span className="text-white/50">{g.place}</span>
 					</span>
 				</span>
 			))}
@@ -206,14 +206,14 @@ export function SupplyTags({ vendors, camera }: { vendors: Vendor[]; camera: Cam
 				return (
 					<motion.span
 						key={v.slug}
-						className="absolute px-1.5 py-1 rounded-[3px] bg-[#121012]/90 ring-1 ring-inset ring-white/[0.08] text-[10px] leading-none text-white/55 map-label whitespace-nowrap tabular-nums"
+						className="absolute px-1.5 py-1 rounded-[3px] bg-[#121012]/90 ring-1 ring-inset ring-white/[0.08] text-[11px] leading-none text-white/65 map-label whitespace-nowrap tabular-nums"
 						style={style}
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						transition={{ duration: 0.3, ease: EASE }}
 					>
 						<span className="text-[#fff2ca]/60">{arrow[v.side]}</span> {v.title}
-						<span className="text-white/30">
+						<span className="text-white/50">
 							{" "}
 							· {v.place}{" "}
 							{Math.round(v.km / 100) * 100 >= 1000

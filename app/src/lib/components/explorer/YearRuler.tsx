@@ -525,8 +525,8 @@ function YearRuler({
 	return (
 		<div className="mb-3 select-none" data-year-ruler>
 			{/* header: label + live readout */}
-			<div className="flex items-baseline justify-between h-4 mb-1 text-[10px] leading-4">
-				<span className="tracking-[0.14em] uppercase text-white/35">Vintage</span>
+			<div className="flex items-baseline justify-between h-4 mb-1 text-[11px] leading-4">
+				<span className=" text-white/50">Vintage</span>
 				<motion.span
 					id={readoutId}
 					className="relative flex items-baseline gap-1.5 tabular-nums"
@@ -537,10 +537,10 @@ function YearRuler({
 				>
 					<TextMorph
 						text={label}
-						className={hasSelection || hoverYear !== null ? "text-white/85" : "text-white/45"}
+						className={hasSelection || hoverYear !== null ? "text-white/85" : "text-white/60"}
 					/>
-					<span className="text-white/30">·</span>
-					<span className="text-white/45">{count}</span>
+					<span className="text-white/50">·</span>
+					<span className="text-white/60">{count}</span>
 				</motion.span>
 			</div>
 
@@ -720,7 +720,7 @@ function YearRuler({
 				{decades.map((d) => (
 					<span
 						key={d}
-						className="absolute top-1.5 -translate-x-1/2 text-[9px] leading-3 tabular-nums text-white/35"
+						className="absolute top-1.5 -translate-x-1/2 text-[11px] leading-3 tabular-nums text-white/50"
 						style={{ left: `${pct(d)}%` }}
 					>
 						{d}

@@ -42,7 +42,7 @@ export const AXIS_LABEL: Record<FlavorAxis, string> = {
 	spices: "spices",
 	wood: "wood",
 	earth: "earth",
-	nuts_roast: "nuts + roast",
+	nuts_roast: "nuts & roast",
 	cream: "cream",
 	stone: "stone",
 	umami: "umami",

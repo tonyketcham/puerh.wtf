@@ -28,7 +28,7 @@ export function setSessionDragPreview(
 		background: "#1f1b1f",
 		border: "1px solid rgba(255,255,255,0.14)",
 		color: "rgba(255,255,255,0.88)",
-		font: "500 12px/16px var(--font-fira-code), ui-monospace, monospace",
+		font: "12px/16px var(--font-fira-code), system-ui, sans-serif",
 		whiteSpace: "nowrap",
 		pointerEvents: "none",
 	}

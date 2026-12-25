@@ -358,7 +358,7 @@ export default function OriginMap({
 	const [lon, lat] = cur ? unprojectShared(...cur.metas[0].point) : [0, 0]
 	const radiusKm = meta ? Math.round((meta.radius / meta.unitsPerKm) * 10) / 10 : 0
 	const readout =
-		cur && !blend ? `${fmtLat(lat)} ${fmtLon(lon)}${radiusKm >= 1 ? ` ±${radiusKm} km` : ""}` : null
+		cur && !blend && variant !== "panel" ? `${fmtLat(lat)} ${fmtLon(lon)}${radiusKm >= 1 ? ` ±${radiusKm} km` : ""}` : null
 
 	const heroStyle = heroSlug
 		? ({
@@ -370,7 +370,7 @@ export default function OriginMap({
 	const defaultCaption =
 		variant === "panel" && primary ? (
 			<span
-				className="block truncate map-label text-[9.5px] leading-none text-white/45"
+				className="block truncate map-label text-[9.5px] leading-none text-white/60"
 				title={blend ? cur!.origins.map((o) => o.title).join(" · ") : undefined}
 			>
 				{href ? (
@@ -382,17 +382,17 @@ export default function OriginMap({
 						className="rounded-[2px] outline-none pointer-events-auto hover:text-white/80 focus-visible:ring-1 focus-visible:ring-white/50"
 						aria-label={`Open ${primary.title}`}
 					>
-						{"// "}
+						{""}
 						<span ref={labelRef}>{[primary.hanzi, primary.title].filter(Boolean).join(" ")}</span>
-						<span className="text-white/30"> ↗</span>
+						<span className="text-white/50"> ↗</span>
 					</Link>
 				) : (
 					<>
-						{"// "}
+						{""}
 						<span ref={labelRef}>{[primary.hanzi, primary.title].filter(Boolean).join(" ")}</span>
 					</>
 				)}
-				{blend && <span className="text-white/30"> +{cur!.origins.length - 1}</span>}
+				{blend && <span className="text-white/50"> +{cur!.origins.length - 1}</span>}
 			</span>
 		) : null
 

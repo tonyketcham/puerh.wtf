@@ -19,7 +19,6 @@ type RelRow = {
 export type RelatedGroupData = {
 	key: string
 	label: string
-	glyph: string
 	rows: RelRow[]
 	total: number
 	hint?: string
@@ -42,21 +41,17 @@ export default function RelatedGroup({
 
 	return (
 		<div className="min-w-0 space-y-2" data-related={group.key}>
-			<h3 className="flex items-center gap-2 text-[11px] text-white/40">
-				<span aria-hidden className="text-white/25">
-					{group.glyph}
-				</span>
-				<span className="tracking-[0.1em] uppercase">{group.label}</span>
-				<span className="tabular-nums text-white/25">{group.rows.length}</span>
-				{group.hint && <span className="text-white/25 normal-case">· {group.hint}</span>}
+			<h3 className="flex items-baseline gap-2 pb-2 border-b border-white/[0.08] text-sm text-white/85">
+				<span className="first-letter:uppercase inline-block">{group.label}</span>
+				{group.hint && <span className="ml-auto text-xs text-white/55">{group.hint}</span>}
 			</h3>
-			<motion.ul layout={reduce ? false : "size"} transition={SPRING} className="space-y-1">
+			<motion.ul layout={reduce ? false : "size"} transition={SPRING} className="space-y-0.5">
 				<AnimatePresence initial={false}>
 					{shown.map((row, i) => (
 						<motion.li
 							key={row.key}
 							layout={reduce ? false : "position"}
-							className="grid grid-cols-[minmax(0,auto)_minmax(2rem,1fr)_auto] items-center gap-3"
+							className="grid grid-cols-[minmax(0,1fr)_minmax(3rem,38%)_minmax(1.75rem,auto)] items-center gap-3 min-h-7 text-sm"
 							initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }}
 							animate={{ opacity: 1, y: 0 }}
 							exit={{ opacity: 0, transition: { duration: 0.12 } }}
@@ -97,8 +92,8 @@ export default function RelatedGroup({
 									)}
 								</span>
 							)}
-							<span className="text-[11px] tabular-nums text-white/35 min-w-[3ch] text-right">
-								{row.note ?? (row.count > 0 ? row.count : "untasted")}
+							<span className="text-xs tabular-nums text-white/60 text-right">
+								{row.note ?? (row.count > 0 ? row.count : "–")}
 							</span>
 						</motion.li>
 					))}
@@ -109,9 +104,9 @@ export default function RelatedGroup({
 					type="button"
 					onClick={() => setOpen((o) => !o)}
 					aria-expanded={open}
-					className="h-6 px-1 -ml-1 text-[10px] rounded-[4px] outline-none text-white/35 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
+					className="h-6 px-1 -ml-1 text-xs rounded-[4px] outline-none text-white/60 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
 				>
-					{open ? "show fewer" : `+${more} more`}
+					{open ? "show fewer" : `${more} more`}
 				</button>
 			)}
 		</div>

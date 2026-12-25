@@ -73,8 +73,8 @@ export default function PhaseScrubber({
 	const shown = reduce ? phase : sprung
 	const thumbX = useTransform(shown, (v) => clamp(v, 0, 1) * TRAVEL)
 	const fill = useTransform(shown, (v) => clamp(v, 0, 1))
-	const startInk = useTransform(shown, [0, 1], [1, 0.4])
-	const finishInk = useTransform(shown, [0, 1], [0.4, 1])
+	const startInk = useTransform(shown, [0, 1], [1, 0.6])
+	const finishInk = useTransform(shown, [0, 1], [0.6, 1])
 
 	const glide = (to: number) => {
 		const v = clamp(to, 0, 1)
@@ -220,7 +220,7 @@ export default function PhaseScrubber({
 			className={cn(
 				// a well sunk into the header strip; the thumb is the lit key riding in it
 				"group/scrub relative grid shrink-0 grid-cols-2 h-[22px] rounded-[10px] border border-black/45 bg-black/40 shadow-well",
-				"text-[10px] leading-none select-none touch-none cursor-grab outline-none",
+				"text-[11px] leading-none select-none touch-none cursor-grab outline-none",
 				"transition-colors duration-150 hover:bg-black/30 data-[dragging=true]:cursor-grabbing",
 				"focus-visible:ring-1 focus-visible:ring-white/40 focus-visible:ring-offset-1 focus-visible:ring-offset-[#151315]",
 				className

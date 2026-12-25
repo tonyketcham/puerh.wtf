@@ -2,14 +2,13 @@
 
 import { hasFinishProfile } from "@/lib/sessionScores"
 
-import { Suspense, useCallback, useMemo, type ReactNode } from "react"
+import { useCallback, useMemo } from "react"
 import { useAtomValue, useSetAtom } from "jotai"
 import { motion, useReducedMotion, type Variants } from "motion/react"
 import PanelSection from "@/lib/components/containers/PanelSection"
 import PhaseScrubber from "@/lib/components/dataviz/radar/PhaseScrubber"
 import RadarChart, { type RadarCompare } from "@/lib/components/dataviz/radar/RadarChart"
 import { withAlpha } from "@/lib/components/dataviz/radar/geometry"
-import EntityRef from "@/lib/components/entity/EntityRef"
 import { NoteStageIcon } from "@/lib/components/icons/TeaIcons"
 import { replaceFilters, currentFilters } from "@/lib/store/filterState"
 import { NOTE_STAGE_META } from "@/lib/noteStages"
@@ -29,10 +28,9 @@ const EASE = [0.22, 1, 0.36, 1] as const
 
 /**
  * The Properties panel on entity pages (plan §3.2):
- * - Flavor centroid: the mean radar of its sessions, diffed against its parent's (or the whole
+ * - How they taste: the mean radar of its sessions, diffed against its parent's (or the whole
  *   log's), with the start ⇄ finish scrubber working on the averaged ends
- * - Metadata: kind, parent, coordinates and precision, source; city and site for vendors
- * - Top descriptors: the words its sessions share; clicking one finds its references inside
+ * - Words in common: the words its sessions share; clicking one finds its references inside
  *   this entity (Explorer filtered to the entity + the descriptor pinned)
  *
  * Lives in the per-kind layout, so the radar morphs from one entity to the next.
@@ -71,49 +69,13 @@ export default function EntityProperties({ kind, slug }: { kind: PageKind; slug:
 				animate="show"
 				variants={{ show: { transition: { staggerChildren: reduce ? 0 : 0.03 } } }}
 			>
-				<PanelSection title="Metadata">
-					<dl className="space-y-1.5">
-						<Prop label="kind" row={row}>
-							<span style={{ color: model.accentText }}>{kind}</span>
-							{data?.originKind && <span className="text-white/40"> · {data.originKind}</span>}
-						</Prop>
-						{(data?.facts ?? []).map((f) => (
-							<Prop key={f.label} label={f.label} row={row} title={f.title}>
-								{f.ref ? (
-									<EntityRef kind={f.ref.kind} slug={f.ref.slug} label={f.ref.title} />
-								) : f.href ? (
-									<a
-										href={f.href}
-										target="_blank"
-										rel="noopener"
-										className="inline-flex items-center gap-1 max-w-full rounded-sm outline-none text-white/70 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
-									>
-										<span aria-hidden className="text-white/30">
-											↗
-										</span>
-										<span className="truncate">{f.value}</span>
-									</a>
-								) : (
-									f.value
-								)}
-							</Prop>
-						))}
-						<Prop label="refs" row={row}>
-							{model.stats.count}
-							{model.direct > 0 && model.direct < model.stats.count && (
-								<span className="text-white/40"> · {model.direct} direct</span>
-							)}
-						</Prop>
-					</dl>
-				</PanelSection>
-
 				<Descriptors model={model} row={row} />
 			</motion.div>
 		</div>
 	)
 }
 
-/** Flavor centroid with the scrubber, diffed against the reference (its parent / the log). */
+/** The mean flavor with the scrubber, diffed against the reference (its parent / the log). */
 function CentroidPanel({ model }: { model: EntityModel }) {
 	const phase = useAtomValue(flavorPhaseAtom)
 	const setSource = useSetAtom(flavorPhaseSourceAtom)
@@ -129,7 +91,7 @@ function CentroidPanel({ model }: { model: EntityModel }) {
 
 	return (
 		<PanelSection
-			title="Flavor centroid"
+			title="How they taste"
 			rightSlot={
 				hasFinishProfile(model.stats.centroid) ? (
 					<PhaseScrubber
@@ -151,14 +113,14 @@ function CentroidPanel({ model }: { model: EntityModel }) {
 					/>
 					<div
 						aria-hidden
-						className="absolute inset-x-3 bottom-1 flex items-center justify-between text-[10px] leading-none text-white/45 pointer-events-none"
+						className="absolute inset-x-3 bottom-1 flex items-center justify-between text-[11px] leading-none text-white/60 pointer-events-none"
 					>
-						<Swatch color={accent} label={`mean of ${model.stats.count}`} />
-						{compare && <Swatch color={refColor} label={`vs ${model.reference.label}`} dashed />}
+						<Swatch color={accent} label={model.stats.count === 1 ? "this tea" : `these ${model.stats.count}`} />
+						{compare && <Swatch color={refColor} label={model.reference.label} dashed />}
 					</div>
 				</div>
 			) : (
-				<p className="py-6 text-xs text-center text-white/35">{"// no flavor profiles yet"}</p>
+				<p className="py-6 text-xs text-center text-white/50">No flavor profiles yet.</p>
 			)}
 		</PanelSection>
 	)
@@ -183,8 +145,12 @@ function Descriptors({ model, row }: { model: EntityModel; row: Variants }) {
 
 	return (
 		<PanelSection
-			title="Top descriptors"
-			rightSlot={<span className="text-[10px] text-white/30">in {model.stats.count}</span>}
+			title={model.stats.count > 1 ? "Words in common" : "In its notes"}
+			rightSlot={
+				model.stats.count > 1 ? (
+					<span className="text-[11px] text-white/60">sessions</span>
+				) : undefined
+			}
 		>
 			<ul className="space-y-0.5">
 				{words.map((w, i) => (
@@ -220,7 +186,7 @@ function Descriptors({ model, row }: { model: EntityModel; row: Variants }) {
 									}
 								/>
 							</span>
-							<span className="text-[11px] text-right tabular-nums text-white/35">{w.count}</span>
+							<span className="text-[11px] text-right tabular-nums text-white/50">{w.count}</span>
 						</button>
 						<span className="sr-only">
 							{w.stages.map((s) => NOTE_STAGE_META[s].title).join(", ")}
@@ -229,31 +195,6 @@ function Descriptors({ model, row }: { model: EntityModel; row: Variants }) {
 				))}
 			</ul>
 		</PanelSection>
-	)
-}
-
-function Prop({
-	label,
-	row,
-	title,
-	children,
-}: {
-	label: string
-	row: Variants
-	title?: string
-	children: ReactNode
-}) {
-	return (
-		<motion.div
-			variants={row}
-			className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-start gap-x-3"
-			title={title}
-		>
-			<dt className="text-[11px] leading-6 text-white/35">{label}</dt>
-			<dd className="min-w-0 text-xs leading-6 truncate text-white/80">
-				<Suspense fallback={null}>{children}</Suspense>
-			</dd>
-		</motion.div>
 	)
 }
 

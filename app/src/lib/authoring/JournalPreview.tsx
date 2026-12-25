@@ -208,7 +208,7 @@ function JournalContent({
 				</div>
 				<aside className="cms-journal-properties surface-card rounded-2xl">
 					<PanelSection
-						title="Session Details"
+						title="How it tastes"
 						rightSlot={<PhaseScrubber phase={phase} value={phaseValue} color={accent} />}
 					>
 						<div className="mx-auto w-full max-w-[320px]">

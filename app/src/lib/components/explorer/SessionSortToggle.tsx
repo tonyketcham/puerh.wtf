@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils/cn"
 const TURN = { type: "spring", stiffness: 520, damping: 30, mass: 0.6 } as const
 
 /**
- * The Sessions folder's sort, as an IDE-style header action: one compact button that cycles
+ * The Sessions folder's sort: one compact button that cycles
  * date → vintage → rating (⇧-click goes back). The label morphs letter by letter and the bars
  * glyph re-stacks, so the order change reads before the rows glide into place.
  */
@@ -37,14 +37,14 @@ export default function SessionSortToggle({
 			data-sort={value}
 			className={cn(
 				"flex items-center gap-1 h-5 px-1.5 rounded-sm shrink-0",
-				"text-[10px] leading-none text-white/40 hover:text-white/80 hover:bg-white/[0.05]",
+				"text-[11px] leading-none text-white/60 hover:text-white/80 hover:bg-white/[0.05]",
 				"transition-colors outline-none focus-visible:ring-1 focus-visible:ring-white/25",
 				// off the default order, the action stays lit so a re-sorted list never goes unexplained
 				value !== "date" && "text-brand/80"
 			)}
 		>
 			<SortGlyph sort={value} reduce={reduce} />
-			<TextMorph text={SESSION_SORT_LABEL[value]} />
+			<TextMorph text={`by ${SESSION_SORT_LABEL[value]}`} />
 		</button>
 	)
 }

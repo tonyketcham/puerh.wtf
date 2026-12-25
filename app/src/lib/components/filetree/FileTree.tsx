@@ -4,6 +4,7 @@ import { memo, useCallback, useMemo, useState, type ReactNode } from "react"
 import { usePathname } from "next/navigation"
 import Folder from "./Folder"
 import File from "./File"
+import { cn } from "@/lib/utils/cn"
 import VirtualList from "../explorer/VirtualList"
 import { buildLink } from "../../utils/BuildLinkToGivenCollectionNode"
 import type { TreeNode } from "../../types/tree"
@@ -25,6 +26,8 @@ interface FileTreeProps {
 	referenceSlugs?: string[] | null
 	/** current sort of the rows (see FileTreeContextValue.order) */
 	order?: string
+	/** leave the top folders' own rows out: whatever holds the tree already names them */
+	rootless?: boolean
 }
 
 type Row = { key: string; depth: number } & (
@@ -35,15 +38,17 @@ type Row = { key: string; depth: number } & (
 const rowKey = (row: Row) => row.key
 const rowClass = (row: Row) => (row.kind === "file" ? "ft-row" : undefined)
 
-function FileTree({ data, referenceSlugs = null, order = "date" }: FileTreeProps) {
+function FileTree({ data, referenceSlugs = null, order = "date", rootless = false }: FileTreeProps) {
 	const pathname = usePathname()
 	const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
 	const rows = useMemo(() => {
 		const result: Row[] = []
 		const walk = (node: FileTreeFolder, depth: number) => {
 			const open = !closed.has(node.id)
-			result.push({ kind: "folder", key: `folder:${node.id}`, depth, node, open })
-			if (!open) return
+			if (depth || !rootless) {
+				result.push({ kind: "folder", key: `folder:${node.id}`, depth, node, open })
+				if (!open) return
+			}
 			if (!node.children.length)
 				result.push({ kind: "empty", key: `empty:${node.id}`, depth: depth + 1 })
 			node.children.forEach((child, index) => {
@@ -62,7 +67,7 @@ function FileTree({ data, referenceSlugs = null, order = "date" }: FileTreeProps
 		}
 		for (const node of data) walk(node, 0)
 		return result
-	}, [data, closed])
+	}, [data, closed, rootless])
 	const currentIndex = useMemo(() => {
 		const path = pathname.replace(/\/+$/, "")
 		const slug = path.split("/").at(-1)
@@ -102,7 +107,7 @@ function FileTree({ data, referenceSlugs = null, order = "date" }: FileTreeProps
 				getKey={rowKey}
 				rowHeight={(row) => (row.kind === "empty" ? 28 : 36)}
 				label="Sessions"
-				className="ft-list -mx-2 select-none"
+				className={cn("ft-list select-none", !rootless && "-mx-2")}
 				rowClassName={rowClass}
 				rowData={rowData}
 				renderRow={(row) =>
@@ -125,10 +130,10 @@ function FileTree({ data, referenceSlugs = null, order = "date" }: FileTreeProps
 						/>
 					) : row.kind === "empty" ? (
 						<p
-							className="py-2 text-[11px] text-white/35"
+							className="py-2 text-[11px] text-white/50"
 							style={{ paddingLeft: 26 + Math.max(0, row.depth - 1) * 12 }}
 						>
-							{"// nothing matches"}
+							{"nothing matches"}
 						</p>
 					) : (
 						<File node={row.node} hrefFunction={buildLink} indentationLevel={row.depth} />

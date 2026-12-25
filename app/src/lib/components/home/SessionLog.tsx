@@ -1,7 +1,7 @@
+import Link from "next/link"
 import { Fragment } from "react"
 import SessionCard from "@/lib/components/SessionCard"
 import MiniRadar from "@/lib/components/dataviz/radar/MiniRadar"
-import { GaiwanIcon } from "@/lib/components/icons/TeaIcons"
 import { buildSessionLog, type LogMonth, type LogSpan } from "@/lib/sessionLog"
 import type { ExplorerSession } from "@/lib/types/session"
 
@@ -55,16 +55,7 @@ export default function SessionLog({
 
 	return (
 		// a named container: tiles read its width (phone → compact rows) as well as their own
-		<section className="@container/log space-y-4">
-			<h3 className="flex items-center gap-3 my-4 text-sm text-tea-soup-400">
-				<span className="flex items-center gap-1.5">
-					<GaiwanIcon />
-					recents
-				</span>
-				<span className="tabular-nums text-white/25">{shown}</span>
-				<span aria-hidden="true" className="flex-1 h-px bg-white/5" />
-			</h3>
-
+		<section id="log" className="@container/log space-y-4 scroll-mt-20">
 			{months.map((month) => (
 				<Fragment key={month.key}>
 					{month.quietBefore != null && month.quietBefore >= 28 && <Quiet days={month.quietBefore} />}
@@ -86,6 +77,23 @@ export default function SessionLog({
 					</div>
 				</Fragment>
 			))}
+
+			{sessions.length > shown && (
+				<Link
+					href="/liquor/"
+					className="group flex items-baseline justify-between gap-4 py-6 border-t border-white/[0.08] outline-none focus-visible:ring-1 focus-visible:ring-white/50 rounded-sm"
+				>
+					<span className="text-[22px] leading-tight text-white/85 transition-colors group-hover:text-white">
+						All {sessions.length} sessions, as rings of poured tea
+					</span>
+					<span
+						aria-hidden
+						className="text-lg text-white/60 transition-[translate,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1.5 group-hover:text-white"
+					>
+						→
+					</span>
+				</Link>
+			)}
 		</section>
 	)
 }
@@ -94,18 +102,18 @@ export default function SessionLog({
 function MonthHeader({ month }: { month: LogMonth }) {
 	return (
 		<div className="flex items-end gap-3 pt-2">
-			<span aria-hidden className="text-3xl leading-none font-rock-3d text-white/85">
+			<span aria-hidden className="text-[40px] leading-[0.8] font-rock-3d text-white/85">
 				{String(month.month).padStart(2, "0")}
 			</span>
-			<span className="flex items-baseline gap-2 pb-0.5 text-xs whitespace-nowrap">
+			<span className="flex items-baseline gap-2 text-[15px] leading-none whitespace-nowrap">
 				{/* the wrappers' print red */}
-				<span className="text-[#d8452f]/90">{MONTHS_HANZI[month.month - 1]}</span>
+				<span className="text-crimson">{MONTHS_HANZI[month.month - 1]}</span>
 				<span className="text-white/60">
-					{MONTHS[month.month - 1]} <span className="text-white/35">{month.year}</span>
+					{MONTHS[month.month - 1]} <span className="text-white/50">{month.year}</span>
 				</span>
 			</span>
 			<span aria-hidden className="flex-1 h-px mb-1.5 bg-white/[0.06]" />
-			<span className="flex items-center gap-2.5 pb-0.5 text-[11px] leading-none tabular-nums text-white/35 whitespace-nowrap">
+			<span className="flex items-center gap-2.5 pb-0.5 text-[11px] leading-none tabular-nums text-white/60 whitespace-nowrap">
 				{/* the month's liquors, in the order they were poured */}
 				<span aria-hidden className="flex items-center">
 					{month.liquors.map((color, i) => (
@@ -136,9 +144,9 @@ function MonthHeader({ month }: { month: LogMonth }) {
 function Quiet({ days }: { days: number }) {
 	const label = days < 60 ? `${Math.round(days / 7)} weeks` : `${Math.round(days / 30.44)} months`
 	return (
-		<p className="flex items-center gap-3 py-1 text-[10px] text-white/25">
+		<p className="flex items-center gap-3 py-1 text-[11px] text-white/50">
 			<span aria-hidden className="flex-1 border-t border-dashed border-white/[0.08]" />
-			{`// ${label} without a session`}
+			{`${label} without a session`}
 			<span aria-hidden className="flex-1 border-t border-dashed border-white/[0.08]" />
 		</p>
 	)

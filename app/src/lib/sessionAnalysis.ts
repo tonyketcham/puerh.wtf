@@ -1,6 +1,6 @@
 /** Session summaries shared by entity and lexicon views, without an entity identity. */
-import { liftLiquor, type RGB } from "@/lib/liquor"
-import { sessionColor, type EntityStats } from "@/lib/relations"
+import { getLiquorColor, liftLiquor, type RGB } from "@/lib/liquor"
+import type { EntityStats } from "@/lib/relations"
 import type { ExplorerSession } from "@/lib/types/session"
 
 export type SessionAnalysis = {
@@ -23,9 +23,22 @@ export function byVintage(sessions: readonly ExplorerSession[]): ExplorerSession
 	return [...sessions].sort((a, b) => year(a) - year(b) || a.title.localeCompare(b.title))
 }
 
-/** The liquors of a set of sessions as color stops, oldest vintage first. */
+/**
+ * The liquors of a set of sessions as color stops, oldest vintage first. Only cups that were
+ * photographed count: a session without one has a category color, and mixing those greens and
+ * blues in would paint a rainbow no tea ever poured.
+ */
 export function liquorStops(sessions: readonly ExplorerSession[]): string[] {
-	return byVintage(sessions).map(sessionColor)
+	return byVintage(sessions)
+		.map((s) => getLiquorColor(s._slug))
+		.filter((c) => c.measured)
+		.map((c) => c.hex)
+}
+
+/** The photographed cups of a set of sessions, blended; null when none was photographed. */
+export function pouredColor(sessions: readonly ExplorerSession[]): string | null {
+	const stops = liquorStops(sessions)
+	return stops.length ? blendColors(stops) : null
 }
 
 function hexToRgb(hex: string): RGB | null {

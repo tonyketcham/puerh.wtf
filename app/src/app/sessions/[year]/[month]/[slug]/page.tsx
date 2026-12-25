@@ -8,6 +8,8 @@ import { SetSessionState } from "@/app/sessions/[year]/[month]/[slug]/SetSession
 import { generateSessionRotation } from "@/app/sessions/[year]/[month]/[slug]/generateSessionRotation"
 import { liquorVars } from "@/lib/liquor"
 import SessionTitle from "@/lib/components/session/SessionTitle"
+import SessionLede from "@/lib/components/session/SessionLede"
+import LiquorFavicon from "@/lib/components/session/LiquorFavicon"
 import SteepGutter from "@/lib/components/session/SteepGutter"
 import DescriptorHighlighter from "@/lib/components/session/DescriptorHighlighter"
 import FlowAroundArticle from "@/lib/components/session/FlowAroundArticle"
@@ -83,6 +85,7 @@ export default async function SessionPage(props: SessionPageProps) {
 		>
 			{/* Sync session data to the store (must stay first: resets per-page atoms) */}
 			<SetSessionState session={session} />
+			<LiquorFavicon slug={session._slug} />
 
 			<SessionTitle
 				key={`title-${session._slug}`}
@@ -91,9 +94,11 @@ export default async function SessionPage(props: SessionPageProps) {
 				productionYear={session.production_year}
 			/>
 
+			<SessionLede session={session} />
+
 			{/* keyed: a fresh gutter (mentions, measurements, arbitration refs) per session */}
 			<SteepGutter key={`gutter-${session._slug}`} slug={session._slug} brewing={session.brewing}>
-				{/* The cube sits inside the notes; the prose flows around both sides of it.
+				{/* The cube sits in the notes' right margin; the prose follows its outline.
 				    Only FlowAroundArticle rebuilds the article's DOM: everyone else measures it and
 				    highlights via the CSS Custom Highlight API */}
 				<FlowAroundArticle

@@ -9,6 +9,8 @@ interface PanelProps {
 	backdropClassName?: string
 	/** Scroll down only: SimpleBar never turns on a horizontal axis, however far a child pokes out */
 	verticalOnly?: boolean
+	/** No scroller of its own: the children fill the plate and do their own scrolling */
+	bare?: boolean
 }
 
 export default function Panel({
@@ -18,6 +20,7 @@ export default function Panel({
 	id,
 	backdropClassName,
 	verticalOnly,
+	bare,
 }: PanelProps) {
 	return (
 		<div
@@ -41,7 +44,7 @@ export default function Panel({
 				{/* Content Wrapper */}
 				<div className="relative flex flex-col h-full">
 					{header && <div className="px-6 pt-6">{header}</div>}
-					<SimpleBar
+					{bare ? children : <SimpleBar
 						style={{
 							containerType: "size",
 							height: "100cqh",
@@ -51,7 +54,7 @@ export default function Panel({
 						}}
 					>
 						{children}
-					</SimpleBar>
+					</SimpleBar>}
 				</div>
 				<div aria-hidden className="surface-tooth" />
 			</div>

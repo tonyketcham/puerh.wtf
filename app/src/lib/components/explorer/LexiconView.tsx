@@ -18,7 +18,6 @@ import {
 } from "@/lib/lexicon"
 import { cn } from "@/lib/utils"
 import { lexiconGroupsOpenAtom } from "./state"
-import ViewHeader, { IndexLink } from "./ViewHeader"
 import { stripSlash, type EntityViewProps } from "./views"
 
 type Word = { entry: LexiconEntry; count: number; color: string }
@@ -52,7 +51,7 @@ function LexiconView({
 		[lexicon, index]
 	)
 
-	const { rows, wordCount } = useMemo(() => {
+	const rows = useMemo(() => {
 		const byGroup = new Map<LexiconGroup, Word[]>(LEXICON_GROUPS.map((g) => [g, []]))
 		for (const entry of lexicon.paged) {
 			const count = entry.listed.reduce((n, slug) => n + (inPool.has(slug) ? 1 : 0), 0)
@@ -60,13 +59,11 @@ function LexiconView({
 			byGroup.get(entry.group)!.push({ entry, count, color: colors.get(entry.slug) ?? "#d9a441" })
 		}
 		const rows: Row[] = []
-		let wordCount = 0
 		for (const group of LEXICON_GROUPS) {
 			const words = byGroup
 				.get(group)!
 				.sort((a, b) => b.count - a.count || a.entry.term.localeCompare(b.entry.term))
 			if (!words.length) continue
-			wordCount += words.length
 			const open = openGroups.has(group)
 			rows.push({
 				kind: "group",
@@ -77,7 +74,7 @@ function LexiconView({
 			})
 			if (open) words.forEach((word, order) => rows.push({ kind: "word", group, word, order }))
 		}
-		return { rows, wordCount }
+		return rows
 	}, [lexicon, inPool, narrowed, colors, openGroups])
 
 	const toggle = useCallback(
@@ -144,11 +141,10 @@ function LexiconView({
 		}
 	}
 
+	const largest = Math.max(1, ...rows.map((r) => (r.kind === "group" ? r.words : 0)))
+
 	return (
 		<div data-explorer-view="lexicon">
-			<ViewHeader label="Lexicon" count={wordCount} noun={wordCount === 1 ? "word" : "words"}>
-				<IndexLink href="/lexicon/" pathname={pathname} recordingKey="explorer-lexicon-index" />
-			</ViewHeader>
 			<VirtualList
 				items={rows}
 				getKey={(row) =>
@@ -165,6 +161,7 @@ function LexiconView({
 								group={row.group}
 								words={row.words}
 								listings={row.listings}
+								share={row.words / largest}
 								open={row.open}
 								onToggle={toggle}
 							/>
@@ -179,7 +176,7 @@ function LexiconView({
 					</>
 				)}
 			/>
-			{rows.length === 0 && <p className="px-2 py-1.5 text-xs text-white/35">nothing matches</p>}
+			{rows.length === 0 && <p className="px-2 py-1.5 text-xs text-white/50">nothing matches</p>}
 		</div>
 	)
 }
@@ -189,12 +186,15 @@ function GroupRow({
 	group,
 	words,
 	listings,
+	share,
 	open,
 	onToggle,
 }: {
 	group: LexiconGroup
 	words: number
 	listings: number
+	/** its words against the largest group's, 0–1 */
+	share: number
 	open: boolean
 	onToggle: (group: LexiconGroup) => void
 }) {
@@ -228,19 +228,6 @@ function GroupRow({
 			>
 				<path d="M2 1L4 3L2 5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
 			</motion.svg>
-			{/* the element tile of the /lexicon table */}
-			<span
-				aria-hidden
-				className={cn(
-					"grid place-items-center w-[22px] h-4 shrink-0 rounded-[3px] border text-[9px] leading-none tracking-tight",
-					"transition-colors duration-200",
-					open
-						? "border-brand/40 text-brand/90 bg-brand/[0.07]"
-						: "border-white/12 text-white/45 group-hover/row:text-white/75"
-				)}
-			>
-				{meta.symbol}
-			</span>
 			<span
 				className={cn(
 					"flex-1 min-w-0 truncate transition-colors",
@@ -249,8 +236,14 @@ function GroupRow({
 			>
 				{meta.label}
 			</span>
+			<span aria-hidden className="w-10 h-[3px] shrink-0">
+				<span
+					className="block h-full rounded-full origin-left bg-[#fff2ca]/35 transition-transform duration-300 group-hover/row:bg-[#fff2ca]/60"
+					style={{ transform: `scaleX(${share})` }}
+				/>
+			</span>
 			<span
-				className="w-10 pr-2 text-right text-[11px] tabular-nums shrink-0 text-white/40 group-hover/row:text-white/70"
+				className="w-10 pr-2 text-right text-[11px] tabular-nums shrink-0 text-white/60 group-hover/row:text-white/90"
 				title={`${listings} listings`}
 			>
 				{words}
@@ -324,13 +317,13 @@ function WordRow({
 				title="Find all references (⇧F12)"
 				className={cn(
 					"absolute right-[45px] top-1/2 -translate-y-1/2 grid size-5 place-items-center rounded",
-					"text-white/40 opacity-0 transition-[opacity,color,background-color] duration-150",
+					"text-white/60 opacity-0 transition-[opacity,color,background-color] duration-150",
 					"hover:bg-white/10 hover:text-white group-hover/row:opacity-100 group-focus-within/row:opacity-100"
 				)}
 			>
 				<ListTree size={11} strokeWidth={2.25} />
 			</button>
-			<span className="w-10 pr-2 text-right text-[11px] tabular-nums shrink-0 text-white/40 group-hover/row:text-white/70">
+			<span className="w-10 pr-2 text-right text-[11px] tabular-nums shrink-0 text-white/60 group-hover/row:text-white/90">
 				{count}
 				{narrowed && count !== total && <span className="text-white/20">/{total}</span>}
 			</span>

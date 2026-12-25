@@ -6,9 +6,9 @@ import { memo, useMemo } from "react"
 import { isEntityFiltered } from "@/lib/filters"
 import { entityHref } from "@/lib/entities"
 import type { Vendor } from "@/lib/types/vendor"
+import VendorMark from "@/lib/components/entity/VendorMark"
 import EntityRow from "./EntityRow"
 import { MixBar, type MixSegment } from "./marks"
-import ViewHeader, { IndexLink } from "./ViewHeader"
 import { countBy, stripSlash, type EntityViewProps } from "./views"
 
 /**
@@ -60,22 +60,21 @@ function VendorsView({
 		)
 	}, [vendors, counts, narrowed, index, filters])
 
+	const firstUntasted = rows[0]?.total ? rows.find((r) => r.total === 0) : undefined
+
 	return (
 		<div data-explorer-view="vendors">
-			<ViewHeader
-				label="Vendors"
-				count={rows.length}
-				noun={rows.length === 1 ? "vendor" : "vendors"}
-			>
-				<IndexLink href="/vendors/" pathname={pathname} recordingKey="explorer-vendors-index" />
-			</ViewHeader>
 			<VirtualList
 				items={rows}
 				getKey={(row) => row.vendor._slug}
-				rowHeight={28}
+				// the first vendor never poured from carries a heading over the rest
+				rowHeight={(row) => (row === firstUntasted ? 54 : 28)}
 				label="Vendors"
 				renderRow={({ vendor, count, total, mix }, i) => (
-					<>
+					<div>
+						{vendor === firstUntasted?.vendor && (
+							<p className="flex items-end h-[26px] px-2 pb-1 text-[11px] leading-4 text-white/50">not tasted yet</p>
+						)}
 						<EntityRow
 							kind="vendor"
 							slug={vendor._slug}
@@ -84,12 +83,12 @@ function VendorsView({
 							total={total}
 							flat
 							mark={
-								<span
-									aria-hidden
-									className="grid size-4 shrink-0 place-items-center text-[12px] leading-none text-white/35"
-								>
-									@
-								</span>
+								<VendorMark
+									src={vendor.image}
+									title={vendor.title}
+									sizes="18px"
+									className="size-[18px] -my-px text-[10px]"
+								/>
 							}
 							trailing={<MixBar segments={mix} index={i} />}
 							filtered={isEntityFiltered(filters, "vendor", vendor._slug)}
@@ -98,10 +97,10 @@ function VendorsView({
 							muted={count === 0}
 							recordingKey={`explorer-vendor-${vendor._slug}`}
 						/>
-					</>
+					</div>
 				)}
 			/>
-			{rows.length === 0 && <p className="px-2 py-1.5 text-xs text-white/35">nothing matches</p>}
+			{rows.length === 0 && <p className="px-2 py-1.5 text-xs text-white/50">nothing matches</p>}
 		</div>
 	)
 }

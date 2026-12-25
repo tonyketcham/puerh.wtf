@@ -75,7 +75,7 @@ export function formatDelta(d: number): string {
 }
 
 export function formatAxisLabel(axis: string): string {
-	return axis.replace(/_/g, " ")
+	return axis.replace(/_/g, " & ")
 }
 
 // ---------------------------------------------------------------------------

@@ -47,7 +47,7 @@ function DescriptorReferences({
 						className="flex items-center gap-2 pl-2 pr-0.5 mb-3 h-7 text-[11px] rounded-md bg-white/[0.03] border border-white/[0.06]"
 						style={{ boxShadow: "inset 2px 0 0 var(--liquor-text, #edc446)" }}
 					>
-						<span className="text-[9px] tracking-[0.14em] uppercase text-white/35 shrink-0">
+						<span className="text-[11px] text-white/50 shrink-0">
 							refs
 						</span>
 						<span className="min-w-0 truncate">
@@ -63,12 +63,12 @@ function DescriptorReferences({
 									‘{descriptor.term}’
 								</motion.span>
 							</AnimatePresence>
-							<span className="text-white/30"> · </span>
-							<span className="tabular-nums text-white/55">
+							<span className="text-white/50"> · </span>
+							<span className="tabular-nums text-white/65">
 								{total} {total === 1 ? "session" : "sessions"}
 							</span>
 							{hidden > 0 && (
-								<span className="text-white/30" title="hidden by the active filters">
+								<span className="text-white/50" title="hidden by the active filters">
 									{" "}
 									({hidden} filtered)
 								</span>
@@ -83,7 +83,7 @@ function DescriptorReferences({
 							title={
 								descriptor.pinned ? "Pinned: follows you across sessions" : "Pin across sessions"
 							}
-							className="grid rounded size-6 place-items-center shrink-0 text-white/40 hover:text-white hover:bg-white/10 outline-none focus-visible:ring-1 focus-visible:ring-white/40 aria-pressed:text-[var(--liquor-text,#edc446)]"
+							className="grid rounded size-6 place-items-center shrink-0 text-white/60 hover:text-white hover:bg-white/10 outline-none focus-visible:ring-1 focus-visible:ring-white/40 aria-pressed:text-[var(--liquor-text,#edc446)]"
 						>
 							<Pin
 								size={11}
@@ -95,7 +95,7 @@ function DescriptorReferences({
 							type="button"
 							onClick={onClear}
 							aria-label="Clear descriptor references"
-							className="grid rounded size-6 place-items-center shrink-0 text-white/40 hover:text-white hover:bg-white/10 outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+							className="grid rounded size-6 place-items-center shrink-0 text-white/60 hover:text-white hover:bg-white/10 outline-none focus-visible:ring-1 focus-visible:ring-white/40"
 						>
 							<CloseIcon size={12} strokeWidth={2.25} />
 						</button>

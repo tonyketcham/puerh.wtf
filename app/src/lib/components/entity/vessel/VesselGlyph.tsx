@@ -70,6 +70,7 @@ export default function VesselGlyph({
 	title,
 	color = "currentColor",
 	draw = true,
+	weight = 1.25,
 	delay = 0,
 	className,
 }: {
@@ -77,6 +78,9 @@ export default function VesselGlyph({
 	/** names a shape the kind doesn't (a shipiao among the teapots) */
 	title?: string | null
 	color?: string
+	/** stroke, in the 64-wide drawing's units. Not `non-scaling-stroke`: under it the draw-on's
+	 * dash is measured on screen but its length in the drawing, and every line stops short */
+	weight?: number
 	/** draw the strokes on (else they're simply there) */
 	draw?: boolean
 	delay?: number
@@ -91,7 +95,7 @@ export default function VesselGlyph({
 			aria-hidden
 			className={cn("block", className)}
 			stroke={color}
-			strokeWidth={1.25}
+			strokeWidth={weight}
 			strokeLinecap="round"
 			strokeLinejoin="round"
 		>
@@ -99,7 +103,6 @@ export default function VesselGlyph({
 				<motion.path
 					key={`${d}`}
 					d={d}
-					vectorEffect="non-scaling-stroke"
 					initial={draw ? (reduce ? { opacity: 0 } : { pathLength: 0, opacity: 0 }) : false}
 					animate={reduce ? { opacity: 1 } : { pathLength: 1, opacity: 1 }}
 					transition={
