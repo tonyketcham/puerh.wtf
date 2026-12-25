@@ -15,6 +15,7 @@ import {
 import { motion, useReducedMotion } from "motion/react"
 import EntityTitle from "@/lib/components/entity/page/EntityTitle"
 import ResponsiveImage from "@/lib/components/ResponsiveImage"
+import { liquorName } from "@/lib/liquorName"
 import { cn } from "@/lib/utils/cn"
 import {
 	annotate,
@@ -350,7 +351,7 @@ export default function LiquorWall({ rings }: { rings: LiquorRing[] }) {
 					recordingKey="liquor-index-title"
 					className="landscape:@[52rem]/editor:text-[clamp(56px,7cqi,88px)]"
 				/>
-				<p className="text-sm text-white/45">
+				<p className="text-sm text-white/60">
 					<span className="@xl/editor:hidden">
 						Each ring is one tea session from the log, laid flat here with the oldest at the bottom.
 					</span>
@@ -359,7 +360,7 @@ export default function LiquorWall({ rings }: { rings: LiquorRing[] }) {
 					</span>
 				</p>
 				{/* on a phone the title block lies below a tall plank: say how to read it up here */}
-				<p className="text-[11.5px] text-white/30 @xl/editor:hidden">
+				<p className="text-[11.5px] text-white/50 @xl/editor:hidden">
 					<HowToRead />
 				</p>
 			</header>
@@ -416,8 +417,8 @@ export default function LiquorWall({ rings }: { rings: LiquorRing[] }) {
 				aria-label="Teas with a measured color"
 				className="@xl/editor:row-start-4 landscape:@[52rem]/editor:col-start-1 landscape:@[52rem]/editor:row-start-4"
 			>
-				<h2 className="pb-2 text-[10.5px] uppercase tracking-[0.16em] text-white/35">
-					teas with a measured color <span className="normal-case tracking-normal text-white/25">oldest session first</span>
+				<h2 className="pb-3 text-[17px] leading-none text-white">
+					Teas with a measured color
 				</h2>
 				<ol
 					data-liquor-schedule
@@ -428,9 +429,9 @@ export default function LiquorWall({ rings }: { rings: LiquorRing[] }) {
 			</nav>
 
 			<details className="group text-[11.5px] @xl/editor:row-start-5 landscape:@[52rem]/editor:col-start-1 landscape:@[52rem]/editor:row-start-5">
-				<summary className="flex items-center min-h-11 cursor-pointer list-none text-[10.5px] uppercase tracking-[0.16em] text-white/35 hover:text-white/60 [&::-webkit-details-marker]:hidden">
+				<summary className="flex items-center min-h-11 cursor-pointer list-none text-[11px] text-white/50 hover:text-white/80 [&::-webkit-details-marker]:hidden">
 					<span aria-hidden className="mr-2 transition-transform group-open:rotate-90">▸</span>
-					sessions with no cup photo
+					sessions never measured
 					<span className="ml-2 tabular-nums tracking-normal text-white/25">{dry.length}</span>
 				</summary>
 				<ol data-liquor-dry className="border-t border-white/[0.09] @xl/editor:columns-2 @xl/editor:gap-x-8 landscape:@[52rem]/editor:columns-1">
@@ -463,30 +464,28 @@ const RingRow = memo(function RingRow({
 			<Link
 				href={r.href}
 				data-ring={r.hex ? r.slug : undefined}
-				aria-label={[r.title, r.year, r.hex ? `liquor ${r.hex}` : "liquor not measured"].filter(Boolean).join(", ")}
+				aria-label={[r.title, r.year, r.hex ? `poured ${liquorName(r.hex)}` : "liquor not measured"].filter(Boolean).join(", ")}
 				onMouseEnter={() => read(k)}
 				onMouseLeave={() => read(-1)}
 				onFocus={() => read(k)}
 				onBlur={() => read(-1)}
 				className={cn(
-					"grid items-center gap-x-1.5 min-h-11 px-1 text-[11.5px] tabular-nums outline-none transition-colors",
-					// set tight, so the name keeps most of a 17rem column
-					r.hex ? "grid-cols-[1.25rem_0.75rem_3.3rem_2rem_minmax(0,1fr)]" : "grid-cols-[2rem_minmax(0,1fr)]",
+					"grid items-center gap-x-1.5 min-h-11 px-1 text-[13px] outline-none transition-colors",
+					r.hex ? "grid-cols-[1rem_minmax(0,1fr)_auto_2.25rem]" : "grid-cols-[minmax(0,1fr)_2.25rem]",
 					// a mouse gets a dense table; a finger always gets a full row
-					"landscape:@[52rem]/editor:min-h-[23px] landscape:@[52rem]/editor:[@media(pointer:coarse)]:min-h-11",
+					"landscape:@[52rem]/editor:min-h-[27px] landscape:@[52rem]/editor:[@media(pointer:coarse)]:min-h-11",
 					"hover:bg-white/[0.035] focus-visible:bg-white/[0.06] focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/35",
-					on ? "bg-white/[0.05] text-white" : r.hex ? "text-white/60" : "text-white/50"
+					on ? "bg-white/[0.05] text-white" : r.hex ? "text-white/60" : "text-white/65"
 				)}
 			>
+				{r.hex && <span aria-hidden className="w-3 h-3" style={{ background: r.hex }} />}
+				<span className="truncate text-white/85" title={r.title}>{r.title}</span>
 				{r.hex && (
-					<>
-						<span className="text-[10px] text-white/35">{String(r.no).padStart(2, "0")}</span>
-						<span aria-hidden className="w-3 h-3" style={{ background: r.hex }} />
-						<span className="text-white/45">{r.hex}</span>
-					</>
+					<span className="text-white/55" title={r.hex}>
+						{liquorName(r.hex)}
+					</span>
 				)}
-				<span className="text-white/45">{r.year ?? "—"}</span>
-				<span className="truncate" title={r.title}>{r.title}</span>
+				<span className="text-xs text-right tabular-nums text-white/55">{r.year ?? "—"}</span>
 			</Link>
 		</li>
 	)
@@ -532,7 +531,7 @@ function Linework({
 				<path d={o.core} className="stroke-crimson" strokeOpacity={0.85} />
 				<path d={o.coreTicks} className="stroke-crimson" />
 			</g>
-			<g className="fill-white/50 text-[9px] uppercase tracking-[0.14em]" dominantBaseline="central">
+			<g className="fill-white/50 text-[11px]" dominantBaseline="central">
 				{o.axisLabels.map((l) => (
 					<text key={l.text} {...label(l)}>
 						{l.text}
@@ -540,7 +539,7 @@ function Linework({
 				))}
 			</g>
 			<g
-				className="fill-crimson text-[9px] tabular-nums"
+				className="fill-crimson text-[11px] tabular-nums"
 				// over the ink the figures get a halo of the ground, so they read on any liquor
 				stroke={cut === "cross" ? `rgb(${GROUND})` : undefined}
 				strokeWidth={cut === "cross" ? 3 : undefined}
@@ -635,12 +634,12 @@ function Inspector({
 				// held by a tap on a phone: it rides the bottom edge while the plank scrolls behind
 				pinned && "@max-xl/editor:sticky @max-xl/editor:bottom-2 @max-xl/editor:px-3 @max-xl/editor:-mx-3 @max-xl/editor:shadow-[0_-18px_30px_-12px_rgb(18_16_18)]",
 				"@xl/editor:col-start-1 @xl/editor:row-start-2 @xl/editor:self-end @xl/editor:justify-self-end @xl/editor:w-[17rem] @xl/editor:bg-transparent",
-				"landscape:@[52rem]/editor:col-start-1 landscape:@[52rem]/editor:self-auto landscape:@[52rem]/editor:justify-self-auto landscape:@[52rem]/editor:w-auto"
+				"landscape:@[52rem]/editor:min-h-[12rem] landscape:@[52rem]/editor:col-start-1 landscape:@[52rem]/editor:self-auto landscape:@[52rem]/editor:justify-self-auto landscape:@[52rem]/editor:w-auto"
 			)}
 		>
 			{ring ? (
 				<div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5">
-					<p className="col-span-2 text-[10px] uppercase tracking-[0.16em] tabular-nums">
+					<p className="col-span-2 text-[11px] tabular-nums">
 						<motion.span
 							key={ring.slug}
 							className="inline-block origin-left text-crimson"
@@ -653,17 +652,19 @@ function Inspector({
 					</p>
 					<div className="min-w-0 space-y-1">
 						<p className="text-[15px] leading-snug text-white/90">{ring.title}</p>
-						<p className="text-[11.5px] text-white/50">
+						<p className="text-[13px] text-white/65">
 							{[ring.year, ring.category, ring.style].filter(Boolean).join(" · ")}
 						</p>
-						<p className="flex flex-wrap items-center gap-x-2 text-[11.5px] tabular-nums text-white/50">
+						<p className="flex flex-wrap items-center gap-x-2 text-[13px] text-white/65">
 							{ring.hex ? (
 								<>
 									<span aria-hidden className="w-3 h-3" style={{ background: ring.hex }} />
-									<span className="text-white/80">{ring.hex}</span>
+									<span className="text-white/80" title={ring.hex}>
+										{liquorName(ring.hex)}
+									</span>
 								</>
 							) : (
-								<span className="basis-full text-white/60">No cup photo, so its color was not measured.</span>
+								<span className="basis-full text-white/60">Its color was never measured.</span>
 							)}
 							<span>{`steeped ${ring.date}`}</span>
 							{ring.rating != null && <span>{`rated ${ring.rating}`}</span>}
@@ -694,7 +695,7 @@ function Inspector({
 							<button
 								type="button"
 								onClick={onClose}
-								className="min-h-8 [@media(pointer:coarse)]:min-h-11 px-2 text-white/35 hover:text-white/70"
+								className="min-h-8 [@media(pointer:coarse)]:min-h-11 px-2 text-white/50 hover:text-white/90"
 								aria-label="Close"
 							>
 								× close
@@ -703,7 +704,7 @@ function Inspector({
 					</p>
 				</div>
 			) : (
-				<p className="text-[11.5px] leading-relaxed text-white/40">
+				<p className="text-[11.5px] leading-relaxed text-white/60">
 					<HowToRead />
 				</p>
 			)}
@@ -726,7 +727,7 @@ const Legend = memo(function Legend({ rings, measured }: { rings: LiquorRing[]; 
 	return (
 		<dl
 			data-liquor-legend
-			className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 text-[10.5px] leading-snug text-white/40 @xl/editor:row-start-3 landscape:@[52rem]/editor:col-start-1 landscape:@[52rem]/editor:row-start-3"
+			className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 text-[11px] leading-snug text-white/60 @xl/editor:row-start-3 landscape:@[52rem]/editor:col-start-1 landscape:@[52rem]/editor:row-start-3"
 		>
 			<dt className="pt-0.5">
 				<svg aria-hidden width={44} height={10} className="block">
@@ -741,7 +742,7 @@ const Legend = memo(function Legend({ rings, measured }: { rings: LiquorRing[]; 
 					<path d="M0 3.5H44M0 6.5H44" stroke={DRY_INK} strokeWidth={0.8} />
 				</svg>
 			</dt>
-			<dd>{`The other ${rings.length - measured.length} have no cup photo, so they are thin lines with no color.`}</dd>
+			<dd>{`The other ${rings.length - measured.length} were never measured, so they are thin lines with no color.`}</dd>
 			<dt className="pt-0.5">
 				<svg aria-hidden width={44} height={10} className="block">
 					<path d="M0 9C10 9 14 5 22 5S36 7 44 6V0H0Z" fill={mid} />

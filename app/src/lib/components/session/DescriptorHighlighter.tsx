@@ -279,7 +279,7 @@ export default function DescriptorHighlighter() {
 									<IconButton label="Previous reference in the text" onClick={() => step(-1)}>
 										<ChevronUp className="size-3.5" />
 									</IconButton>
-									<span className="w-9 text-center tabular-nums text-white/40">
+									<span className="w-9 text-center tabular-nums text-white/60">
 										{cursor < 0 ? `–/${articleCount}` : `${cursor + 1}/${articleCount}`}
 									</span>
 									<IconButton label="Next reference in the text" onClick={() => step(1)}>
@@ -294,7 +294,7 @@ export default function DescriptorHighlighter() {
 								</span>
 								<button
 									type="button"
-									className="px-1 rounded whitespace-nowrap tabular-nums underline-offset-2 decoration-white/30 hover:underline hover:text-white focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40 disabled:no-underline disabled:cursor-default disabled:text-white/40"
+									className="px-1 rounded whitespace-nowrap tabular-nums underline-offset-2 decoration-white/30 hover:underline hover:text-white focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40 disabled:no-underline disabled:cursor-default disabled:text-white/60"
 									disabled={otherSessions === 0}
 									onClick={() => openCommandBar({ query: term, scope: "descriptors" })}
 									title={`Find “${term}” across all sessions`}
@@ -309,7 +309,7 @@ export default function DescriptorHighlighter() {
 										<X className="size-3.5" />
 									</IconButton>
 								) : (
-									<span className="flex items-center gap-1 pr-2 whitespace-nowrap text-white/30">
+									<span className="flex items-center gap-1 pr-2 whitespace-nowrap text-white/50">
 										<Pin aria-hidden className="size-3" />
 										click to pin
 									</span>
@@ -338,7 +338,7 @@ function IconButton({
 			aria-label={label}
 			title={label}
 			onClick={onClick}
-			className="flex items-center justify-center rounded-md size-6 text-white/50 hover:text-white hover:bg-white/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+			className="flex items-center justify-center rounded-md size-6 text-white/65 hover:text-white hover:bg-white/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
 		>
 			{children}
 		</button>

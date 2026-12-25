@@ -8,7 +8,8 @@ for (const height of [540, 1000]) {
 			await page.setViewportSize({ width: 1600, height })
 			await page.emulateMedia({ reducedMotion })
 			await page.goto("/styles/blended-sheng/")
-			await page.getByRole("tab", { name: "Styles", exact: true }).click()
+			// a style's page opens the Styles sheet by itself (pressing an open one leaves for its page)
+			await expect(page.locator("#explorer-spine-styles")).toHaveAttribute("aria-expanded", "true")
 			// Observe before opening: catching only the settled card would miss the regression.
 			const samples = page.evaluate(async () => {
 				const frames: number[][] = []

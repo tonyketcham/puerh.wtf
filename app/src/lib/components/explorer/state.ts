@@ -1,5 +1,5 @@
 /**
- * Explorer view state (plan §2.5): which activity-rail view is showing, which origin-tree
+ * Explorer view state (plan §2.5): which sheet of the stack is open, which origin-tree
  * nodes are open, and which entity row is under the pointer.
  *
  * Module atoms so they survive switching views and navigating between pages. The view is
@@ -8,7 +8,17 @@
 import { atom } from "jotai"
 import type { EntityKind } from "@/lib/entities"
 
-export const EXPLORER_VIEWS = ["sessions", "origins", "vendors", "styles", "lexicon"] as const
+/** In stacking order: the first sheet lies at the bottom of the stack, its spine at the top. */
+export const EXPLORER_VIEWS = [
+	"sessions",
+	"origins",
+	"vendors",
+	"styles",
+	"cultivars",
+	"teaware",
+	"lexicon",
+	"liquor",
+] as const
 export type ExplorerView = typeof EXPLORER_VIEWS[number]
 
 const isExplorerView = (v: unknown): v is ExplorerView =>

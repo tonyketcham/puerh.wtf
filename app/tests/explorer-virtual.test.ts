@@ -43,7 +43,7 @@ test("filtering at the bottom clamps the scroll range, handles empty results and
 	await expect(list).toHaveAttribute("data-virtual-total", "51")
 	await expect(fixture.getByRole("link", { name: /Session 09999/ })).toBeVisible()
 	await fixture.getByRole("button", { name: "empty", exact: true }).click()
-	await expect(fixture.getByText("// nothing matches")).toBeVisible()
+	await expect(fixture.getByText("nothing matches")).toBeVisible()
 	await expect(list.locator(".ft-row")).toHaveCount(0)
 	await fixture.getByRole("button", { name: "all", exact: true }).click()
 	await expect(fixture.getByRole("link", { name: /Session 00000/ })).toBeVisible()
@@ -59,8 +59,10 @@ test("all Explorer views use the bounded renderer and retain navigation across t
 }) => {
 	await page.goto("/vendors/")
 	const panel = page.locator("#explorer-view-panel")
-	for (const name of ["Origins", "Vendors", "Styles", "Lexicon", "Sessions"]) {
-		await page.getByRole("tab", { name, exact: true }).click()
+	for (const name of ["Origins", "Vendors", "Styles", "Cultivars", "Teaware", "Lexicon", "Liquor", "Sessions"]) {
+		await page.getByRole("button", { name, exact: true }).click()
+		await expect(page.getByRole("button", { name, exact: true })).toHaveAttribute("aria-expanded", "true")
+		await expect(page.getByRole("region", { name, exact: true })).toBeVisible()
 		const list = panel.locator("[data-virtual-list]").last()
 		await expect(list).toBeVisible()
 		await expect.poll(() => list.locator(":scope > li").count()).toBeGreaterThan(0)
@@ -102,7 +104,7 @@ test("a word returns to its unmounted parent and scrolling preserves keyboard fo
 	page,
 }) => {
 	await page.goto("/vendors/")
-	await page.getByRole("tab", { name: "Lexicon", exact: true }).click()
+	await page.getByRole("button", { name: "Lexicon", exact: true }).click()
 	const list = page.locator("#explorer-view-panel [data-virtual-list]")
 	const group = list.locator('[data-lexicon-row="group"][data-group="fruits"]')
 	await expect(group).toBeVisible()

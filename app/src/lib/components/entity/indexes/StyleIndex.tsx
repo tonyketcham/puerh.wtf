@@ -2,7 +2,6 @@
 
 import { useMemo, type CSSProperties } from "react"
 import { useAtomValue } from "jotai"
-import { motion, useReducedMotion } from "motion/react"
 import FlavorGlyph from "@/lib/components/command/FlavorGlyph"
 import { computeStats, sessionsOf } from "@/lib/relations"
 import { relationIndexAtom } from "@/lib/store/sessionAtom"
@@ -10,12 +9,10 @@ import { cn } from "@/lib/utils/cn"
 import type { EntityListItem } from "@/lib/content/entities"
 import { EntityLink, IndexHeader } from "./IndexParts"
 
-const EASE = [0.22, 1, 0.36, 1] as const
-
 /**
- * /styles (plan §3.3): nine category bands in their own colors, each with its styles beneath,
- * session counts and the first line of the description. Styles nobody has tasted yet stay
- * listed, greyed ("not yet tasted"): a nudge to go find one.
+ * /styles (plan §3.3): a ledger. Each category's name holds still at the left while its styles
+ * pass, with their average flavor shape and session count. Styles nobody has tasted yet stay
+ * listed: a nudge to go find one.
  */
 export default function StyleIndex({
 	categories,
@@ -25,7 +22,6 @@ export default function StyleIndex({
 	styles: EntityListItem[]
 }) {
 	const index = useAtomValue(relationIndexAtom)
-	const reduce = useReducedMotion() ?? false
 
 	const bands = useMemo(() => {
 		const count = (kind: "style" | "category", slug: string) => sessionsOf(index, kind, slug).length
@@ -51,109 +47,89 @@ export default function StyleIndex({
 			<IndexHeader
 				kind="style"
 				title="Styles"
-				summary={`// ${styles.length} styles in ${categories.length} categories · ${tasted} tasted`}
+				summary={`What happened to the leaf after picking. ${tasted} of ${styles.length} styles tasted; the rest are a shopping list.`}
 			/>
-			<div className="space-y-4" data-recording-key="style-index">
-				{bands.map(({ c, count, styles: rows }, bi) => {
+			<div className="border-t border-white/[0.08]" data-recording-key="style-index">
+				{bands.map(({ c, count, styles: rows }) => {
 					const color = c.color || "#d9a441"
 					return (
-						<motion.section
+						<section
 							key={c.slug}
 							aria-labelledby={`cat-${c.slug}`}
-							className="relative overflow-hidden rounded-xl ring-1 ring-inset ring-white/[0.06]"
-							initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10 }}
-							animate={{ opacity: 1, y: 0 }}
-							transition={
-								reduce ? { duration: 0.2 } : { duration: 0.45, ease: EASE, delay: bi * 0.05 }
-							}
+							className="grid gap-x-10 gap-y-4 py-8 border-b border-white/[0.08] @3xl/editor:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]"
+							style={{ "--band": color } as CSSProperties}
 						>
-							{/* the band: the category's color as a field, drawing out from its edge */}
-							<motion.div
-								aria-hidden
-								className="absolute inset-0 origin-left pointer-events-none"
-								style={{
-									background: `linear-gradient(100deg, color-mix(in oklab, ${color} 22%, transparent), color-mix(in oklab, ${color} 4%, transparent) 45%, transparent 75%)`,
-								}}
-								initial={reduce ? { opacity: 0 } : { scaleX: 0 }}
-								animate={reduce ? { opacity: 1 } : { scaleX: 1 }}
-								transition={{ duration: 0.7, ease: EASE, delay: 0.1 + bi * 0.05 }}
-							/>
-							<span
-								aria-hidden
-								className="absolute inset-y-0 left-0 w-[3px]"
-								style={{ backgroundColor: color }}
-							/>
-
-							<header className="relative flex items-baseline gap-3 px-5 pt-4 pb-2">
+							<header className="space-y-3 @3xl/editor:sticky @3xl/editor:top-[calc(var(--commandbar-h)+1rem)] @3xl/editor:self-start">
 								<EntityLink
 									kind="category"
 									slug={c.slug}
 									id={`cat-${c.slug}`}
-									className="text-2xl leading-none text-white outline-none font-rock-3d hover:text-[color:var(--band)] focus-visible:underline"
-									style={{ "--band": color } as CSSProperties}
+									className="block w-fit max-w-full font-rock-3d text-[44px] leading-[0.95] text-white outline-none transition-colors duration-200 hover:text-[var(--band)] focus-visible:text-[var(--band)]"
 								>
 									<span data-morph-title>{c.title}</span>
 								</EntityLink>
-								<span className="text-xs tabular-nums text-white/40">
-									{count} {count === 1 ? "session" : "sessions"}
-								</span>
+								<p className="flex items-center gap-2 text-sm text-white/65">
+									<span aria-hidden className="size-2 rounded-full bg-[var(--band)]" />
+									{count === 0
+										? "Not tasted yet"
+										: count === 1
+										? "One session"
+										: `${count} sessions`}
+								</p>
 								{c.summary && (
-									<span className="hidden min-w-0 text-xs truncate md:block text-white/35">
+									<p className="max-w-[34ch] text-sm leading-relaxed text-white/60 text-pretty">
 										{c.summary}
-									</span>
+									</p>
 								)}
 							</header>
 
-							<ul className="relative grid px-3 pb-3 sm:grid-cols-2">
-								{rows.map(({ s, count: n, centroid }, i) => (
-									<motion.li
-										key={s.slug}
-										initial={{ opacity: 0 }}
-										animate={{ opacity: 1 }}
-										transition={{ duration: 0.3, delay: reduce ? 0 : 0.2 + bi * 0.05 + i * 0.02 }}
-									>
+							<ul>
+								{rows.map(({ s, count: n, centroid }) => (
+									<li key={s.slug} className="border-b border-white/[0.05] last:border-b-0">
 										<EntityLink
 											kind="style"
 											slug={s.slug}
-											className={cn(
-												"group grid grid-cols-[22px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-0.5 px-2 py-2 rounded-md outline-none",
-												"transition-colors hover:bg-white/[0.04] focus-visible:ring-1 focus-visible:ring-white/40",
-												!n && "opacity-50 hover:opacity-90"
-											)}
-											title={n ? undefined : "Not yet tasted"}
+											className="group grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-4 min-h-12 py-2.5 outline-none focus-visible:ring-1 focus-visible:ring-white/50 rounded-sm"
 										>
-											<span className="pt-0.5">
+											<span className="grid size-7 place-items-center">
 												{centroid ? (
-													<FlavorGlyph axes={centroid} color={color} active={false} />
+													<FlavorGlyph axes={centroid} color={color} active={false} size={28} />
 												) : (
 													<span
 														aria-hidden
-														className="block mt-1.5 ml-1 size-3 rounded-full border border-dashed border-white/25"
+														className="block size-3 rounded-full border border-dashed border-white/35"
 													/>
 												)}
 											</span>
-											<span className="min-w-0">
+											<span className="min-w-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1.5 group-focus-visible:translate-x-1.5">
 												<span
-													className="block text-sm truncate text-white/90 group-hover:text-white"
+													className={cn(
+														"block text-[17px] leading-snug truncate transition-colors group-hover:text-white",
+														n ? "text-white/90" : "text-white/60"
+													)}
 													data-morph-title
 												>
 													{s.title}
 												</span>
-												<span className="text-[11px] leading-snug text-white/40 line-clamp-1">
-													{n ? s.summary ?? "" : "not yet tasted"}
-												</span>
+												{s.summary && (
+													<span className="block text-[13px] leading-snug text-white/60 line-clamp-1">
+														{s.summary}
+													</span>
+												)}
 											</span>
-											<span className="pt-0.5 text-xs tabular-nums text-white/40">{n || ""}</span>
+											{n ? (
+												<span className="text-sm tabular-nums text-white/75">{n}</span>
+											) : (
+												<span className="text-xs text-white/50">not yet</span>
+											)}
 										</EntityLink>
-									</motion.li>
+									</li>
 								))}
 								{rows.length === 0 && (
-									<li className="px-2 py-2 text-[11px] text-white/30">
-										{"// no styles filed here yet"}
-									</li>
+									<li className="py-3 text-sm text-white/60">No styles filed under this one yet.</li>
 								)}
 							</ul>
-						</motion.section>
+						</section>
 					)
 				})}
 			</div>

@@ -11,7 +11,6 @@ import type { Category } from "@/lib/types/category"
 import type { ExplorerSession } from "@/lib/types/session"
 import EntityRow from "./EntityRow"
 import { CupStrip } from "./marks"
-import ViewHeader, { IndexLink } from "./ViewHeader"
 import { styleGroupsClosedAtom } from "./state"
 import { countBy, stripSlash, type EntityViewProps } from "./views"
 
@@ -53,9 +52,8 @@ function StylesView({
 	const byCategory = useMemo(() => countBy(pool, "category"), [pool])
 	const byStyle = useMemo(() => countBy(pool, "style"), [pool])
 
-	const { rows, styleCount } = useMemo(() => {
+	const rows = useMemo(() => {
 		const rows: Row[] = []
-		let styleCount = 0
 		const cats = categories
 			.map((c) => ({ c, sessions: byCategory.get(c._slug) ?? [] }))
 			.filter(
@@ -80,7 +78,6 @@ function StylesView({
 					(a, b) =>
 						b.sessions.length - a.sessions.length || a.node!.title.localeCompare(b.node!.title)
 				)
-			styleCount += styles.length
 			const open = !closed.has(c._slug)
 			rows.push({
 				kind: "category",
@@ -105,7 +102,7 @@ function StylesView({
 				})
 			}
 		}
-		return { rows, styleCount }
+		return rows
 	}, [categories, byCategory, byStyle, index, closed, narrowed, filters])
 
 	const onOpenChange = useCallback(
@@ -121,9 +118,6 @@ function StylesView({
 
 	return (
 		<div data-explorer-view="styles">
-			<ViewHeader label="Styles" count={styleCount} noun={styleCount === 1 ? "style" : "styles"}>
-				<IndexLink href="/styles/" pathname={pathname} recordingKey="explorer-styles-index" />
-			</ViewHeader>
 			<VirtualList
 				items={rows}
 				getKey={(row) => `${row.kind}:${row.slug}`}
@@ -188,7 +182,7 @@ function StylesView({
 					</>
 				)}
 			/>
-			{rows.length === 0 && <p className="px-2 py-1.5 text-xs text-white/35">nothing matches</p>}
+			{rows.length === 0 && <p className="px-2 py-1.5 text-xs text-white/50">nothing matches</p>}
 		</div>
 	)
 }

@@ -58,7 +58,7 @@ export default function OriginIndex({
 			<IndexHeader
 				kind="origin"
 				title="Origins"
-				summary={`// ${origins.length} places · ${tasted} with sessions · ${placedSessions} of ${index.sessions.length} sessions placed`}
+				summary={`${tasted} of ${origins.length} places tasted so far. ${placedSessions} of ${index.sessions.length} sessions say where their leaf grew.`}
 			/>
 
 			<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
@@ -132,7 +132,7 @@ function Rows({
 							className={cn(
 								"group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 h-8 px-4 rounded-sm",
 								"transition-colors hover:bg-white/[0.03]",
-								!b.count && "text-white/40"
+								!b.count && "text-white/60"
 							)}
 							// the map lights this branch's rings
 							onPointerEnter={() => b.count && setHover({ kind: "origin", slug: b.item.slug })}
@@ -156,7 +156,7 @@ function Rows({
 										type="button"
 										onClick={() => toggle(b.item.slug)}
 										aria-label={open ? `Fold ${b.item.title}` : `Unfold ${b.item.title}`}
-										className="grid rounded-sm size-4 place-items-center shrink-0 text-white/35 outline-none hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
+										className="relative grid rounded-sm size-4 place-items-center shrink-0 before:absolute before:-inset-y-2 before:-left-5 before:-right-2 text-white/50 outline-none hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
 									>
 										<motion.span
 											animate={{ rotate: open ? 90 : 0 }}
@@ -180,7 +180,7 @@ function Rows({
 									className={cn(
 										"min-w-0 truncate rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-white/40",
 										b.count ? "text-white/85 hover:text-white" : "hover:text-white/80",
-										depth === 0 && "font-medium tracking-[0.06em] uppercase text-[13px]"
+										depth === 0 && "font-medium text-[13px]"
 									)}
 								>
 									<span data-morph-title>{b.item.title}</span>
@@ -189,13 +189,13 @@ function Rows({
 									<span
 										lang="zh"
 										// gives way before the name does in a narrow column
-										className="min-w-0 overflow-hidden whitespace-nowrap shrink-[8] text-xs text-white/30"
+										className="min-w-0 overflow-hidden whitespace-nowrap shrink-[8] text-xs text-white/50"
 									>
 										{b.item.hanzi}
 									</span>
 								)}
 								{b.item.originKind && (
-									<span className="hidden shrink-0 text-[10px] text-white/25 2xl:inline">
+									<span className="hidden shrink-0 text-[11px] text-white/50 2xl:inline">
 										{b.item.originKind}
 									</span>
 								)}
@@ -263,22 +263,17 @@ function UnplacedTray({ groups }: { groups: { label: string; sessions: ExplorerS
 			className="space-y-3"
 			data-recording-key="origin-unplaced"
 		>
-			<h2 id="unplaced-h" className="flex items-center gap-3 text-sm text-white/45">
-				<span aria-hidden className="text-white/20">
-					──
-				</span>
-				<span className="text-tea-soup-400">Unplaced</span>
-				<span className="tabular-nums text-white/25">{total}</span>
-				<span aria-hidden className="flex-1 h-px bg-white/[0.07]" />
-				<span className="text-[11px] text-white/25">terra incognita</span>
+			<h2 id="unplaced-h" className="flex items-baseline gap-3 text-[22px] leading-none text-white">
+				Grown somewhere
+				<span className="text-sm tabular-nums text-white/50">{total}</span>
 			</h2>
 			<div className="relative overflow-hidden rounded-xl ring-1 ring-inset ring-white/[0.07]">
 				<Hatch className="absolute inset-0 w-full h-full" spacing={7} />
 				<div className="relative grid gap-4 p-4 sm:grid-cols-2">
 					{groups.map((g, gi) => (
 						<div key={g.label} className="space-y-2">
-							<p className="text-[11px] text-white/45">
-								{`// ${g.label}`} <span className="text-white/25">{g.sessions.length}</span>
+							<p className="text-xs text-white/75">
+								{g.label} <span className="text-white/50">{g.sessions.length}</span>
 							</p>
 							<ul className="flex flex-wrap gap-1.5">
 								{g.sessions.map((s, i) => (
@@ -349,7 +344,7 @@ function unplacedSessions(index: RelationIndex): { label: string; sessions: Expl
 		const placed = origins.some((o) => o.kind !== "unknown")
 		if (placed) continue
 		const label = origins.length
-			? `unknown · somewhere in ${origins.find((o) => o.parent)?.parent?.title ?? "the region"}`
+			? `Somewhere in ${origins.find((o) => o.parent)?.parent?.title ?? "the region"}`
 			: originNoteLabel(s.origin_note)
 		groups.set(label, [...(groups.get(label) ?? []), s])
 	}

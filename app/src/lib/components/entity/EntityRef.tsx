@@ -17,7 +17,7 @@ export interface EntityRefProps {
 	kind: EntityKind
 	slug: string
 	label: ReactNode
-	/** tag / category / style color: tints the glyph (and a pressed filter chip) */
+	/** tag / category / style color: the leading dot (and a pressed filter chip) */
 	color?: string | null
 	/** sessions behind the entity, shown dim after the label */
 	count?: number
@@ -25,8 +25,8 @@ export interface EntityRefProps {
 	variant?: EntityRefVariant
 	/** crumb: the last segment (the session's own origin) */
 	current?: boolean
-	/** show the kind glyph (`^` origin, `@` vendor, `~` style, `%` cultivar, `#` tag, `:` vintage) */
-	glyph?: boolean
+	/** lead with a dot in the entity's own color, when it has one (styles, categories, tags) */
+	mark?: boolean
 	/**
 	 * Page kinds open an EntityPeek on hover (250 ms), focus or long-press; ⌥-click or `p` pins
 	 * it, ⇧↵ applies its Explorer filter. Default true.
@@ -42,7 +42,7 @@ export interface EntityRefProps {
 const FILTER_FACET: Partial<Record<EntityKind, FacetKey>> = { tag: "tags", year: "years" }
 
 /**
- * A reference to an entity, IDE "symbol" style: kind glyph + label (+ count).
+ * A reference to an entity: its name, its color if it has one, and how many sessions it holds.
  *
  * - Page kinds (origin, vendor, style, category, cultivar) link to their page (§2.3) and peek
  *   it first (EntityPeek, §3.1): Peek Definition before Go to Definition. Following the link
@@ -93,7 +93,7 @@ function PageRef({
 				className
 			)}
 		>
-			<Body kind={kind} {...rest} chevron={rest.variant !== "crumb"} />
+			<Body {...rest} chevron={rest.variant !== "crumb"} />
 		</Link>
 	)
 }
@@ -141,40 +141,37 @@ function FilterRef({
 				} as CSSProperties
 			}
 		>
-			<Body kind={kind} {...rest} chevron={false} />
+			<Body {...rest} chevron={false} />
 		</button>
 	)
 }
 
 function Body({
-	kind,
 	label,
 	color,
 	count,
-	glyph = true,
+	mark = true,
 	chevron,
-}: Pick<EntityRefProps, "kind" | "label" | "color" | "count" | "glyph"> & { chevron: boolean }) {
+}: Pick<EntityRefProps, "label" | "color" | "count" | "mark"> & { chevron: boolean }) {
 	return (
 		<>
-			{glyph && (
+			{mark && color && (
 				<span
 					aria-hidden
-					className="text-[0.9em] leading-none text-white/35 transition-colors group-hover/ref:text-white/60"
-					style={color ? { color } : undefined}
-				>
-					{ENTITY_META[kind].glyph}
-				</span>
+					className="size-1.5 shrink-0 rounded-full"
+					style={{ backgroundColor: color }}
+				/>
 			)}
 			<span className="min-w-0 truncate">{label}</span>
 			{count !== undefined && count > 1 && (
-				<span className="tabular-nums text-white/30 transition-colors group-hover/ref:text-white/50">
+				<span className="tabular-nums text-white/50 transition-colors group-hover/ref:text-white/70">
 					{count}
 				</span>
 			)}
 			{chevron && (
 				<span
 					aria-hidden
-					className="text-white/25 transition-[transform,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/ref:translate-x-0.5 group-hover/ref:text-white/60 group-focus-visible/ref:translate-x-0.5"
+					className="text-white/25 transition-[transform,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/ref:translate-x-0.5 group-hover/ref:text-white/80 group-focus-visible/ref:translate-x-0.5"
 				>
 					›
 				</span>
@@ -185,7 +182,7 @@ function Body({
 
 function base(variant: EntityRefVariant = "chip") {
 	return cn(
-		"group/ref inline-flex min-w-0 max-w-full items-center gap-1 align-middle font-fira-code outline-none",
+		"group/ref inline-flex min-w-0 max-w-full items-center gap-1.5 align-middle font-fira-code outline-none",
 		"transition-[color,background-color,box-shadow] duration-150",
 		variant === "chip" && [
 			"h-6 px-1.5 rounded-[4px] text-xs text-white/80",
@@ -194,7 +191,7 @@ function base(variant: EntityRefVariant = "chip") {
 			"focus-visible:ring-white/50",
 		],
 		variant === "crumb" && [
-			"rounded-sm text-white/45 hover:text-white",
+			"rounded-sm text-white/60 hover:text-white",
 			"focus-visible:ring-1 focus-visible:ring-white/40",
 			"aria-[current=location]:text-white/90",
 		]

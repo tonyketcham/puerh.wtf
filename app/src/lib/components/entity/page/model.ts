@@ -7,7 +7,7 @@
  */
 import { extractDescriptors } from "@/lib/descriptors"
 import type { PageKind } from "@/lib/peek"
-import { blendColors, liftedColor, type SessionAnalysis } from "@/lib/sessionAnalysis"
+import { liftedColor, pouredColor, type SessionAnalysis } from "@/lib/sessionAnalysis"
 import {
 	computeStats,
 	getEntity,
@@ -50,9 +50,7 @@ export function buildEntityModel(
 		  }
 		: { label: WHOLE_LOG, node: null, stats: computeStats(index.sessions) }
 
-	const accent = stats.liquor.length
-		? blendColors(stats.liquor)
-		: node?.color || fallback.color || "#d9a441"
+	const accent = pouredColor(sessions) ?? (node?.color || fallback.color || "#d9a441")
 
 	return {
 		kind,
@@ -89,7 +87,7 @@ export function topDescriptors(
 		}
 	}
 	return [...counts.values()]
-		.filter((d) => d.count >= (sessions.length > 2 ? 2 : 1))
+		.filter((d) => d.count >= (sessions.length > 1 ? 2 : 1))
 		.sort((a, b) => b.count - a.count || a.term.localeCompare(b.term))
 		.slice(0, limit)
 }

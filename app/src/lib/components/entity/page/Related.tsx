@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo } from "react"
 import EntityRef from "@/lib/components/entity/EntityRef"
-import { ENTITY_META, type EntityKind } from "@/lib/entities"
+import type { EntityKind } from "@/lib/entities"
 import { related, type RelationIndex } from "@/lib/relations"
 import { cn } from "@/lib/utils/cn"
 import type { EntityCrumb, EntityPageData } from "@/lib/content/entities"
@@ -37,7 +37,7 @@ export default function Related({
 	data: EntityPageData
 }) {
 	const groups = useMemo(() => buildGroups(model, index, data), [model, index, data])
-	if (!groups.length) return <p className="text-sm text-white/40">{"// nothing linked yet"}</p>
+	if (!groups.length) return <p className="text-sm text-white/60">Nothing linked yet.</p>
 	return (
 		<div className="grid grid-cols-1 gap-x-8 gap-y-7 @xl/editor:grid-cols-2">
 			{groups.map((g, i) => (
@@ -45,7 +45,6 @@ export default function Related({
 					key={g.key}
 					group={{
 						...g,
-						glyph: ENTITY_META[g.kind].glyph,
 						total: model.stats.count,
 						rows: g.rows.map((row) => ({
 							...row,
@@ -57,7 +56,8 @@ export default function Related({
 										slug={row.slug}
 										label={row.title}
 										color={row.color}
-										className={cn(row.count === 0 && !row.note && "opacity-55")}
+										variant="crumb"
+										className={cn(row.count === 0 && !row.note ? "text-white/55" : "text-white/85")}
 									/>
 								</Suspense>
 							),
@@ -111,7 +111,7 @@ function buildGroups(model: EntityModel, index: RelationIndex, data: EntityPageD
 		case "origin": {
 			push({
 				key: "within",
-				label: "within",
+				label: "places within",
 				kind: "origin",
 				rows: data.children
 					.map((c) => ({
@@ -141,7 +141,7 @@ function buildGroups(model: EntityModel, index: RelationIndex, data: EntityPageD
 			break
 		}
 		case "vendor": {
-			push({ key: "origins", label: "sources", kind: "origin", rows: rel("origin", false) })
+			push({ key: "origins", label: "sourced from", kind: "origin", rows: rel("origin", false) })
 			push({ key: "styles", label: "styles", kind: "style", rows: rel("style") })
 			push({ key: "categories", label: "categories", kind: "category", rows: rel("category") })
 			push({ key: "cultivars", label: "cultivars", kind: "cultivar", rows: rel("cultivar") })
@@ -210,7 +210,7 @@ function buildGroups(model: EntityModel, index: RelationIndex, data: EntityPageD
 				kind: "style",
 				rows: withNamed(rel("style"), data.children),
 			})
-			push({ key: "origins", label: "grown", kind: "origin", rows: rel("origin", false) })
+			push({ key: "origins", label: "grown in", kind: "origin", rows: rel("origin", false) })
 			push({ key: "vendors", label: "vendors", kind: "vendor", rows: rel("vendor") })
 			break
 		}
@@ -227,7 +227,7 @@ function buildGroups(model: EntityModel, index: RelationIndex, data: EntityPageD
 		key: "tags",
 		label: "moods",
 		kind: "tag",
-		hint: "filters the Explorer",
+		hint: "tap to filter the Explorer",
 		rows: rel("tag").slice(0, 10),
 	})
 

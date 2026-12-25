@@ -1,6 +1,7 @@
 import SessionLog from "@/lib/components/home/SessionLog"
 import type { Metadata } from "next"
-import { getExplorerSessions, getSession, getSessionRoutes, getVendors } from "@/lib/api"
+import { getExplorerSessions, getSession, getSessionRoutes } from "@/lib/api"
+import { entityKeys } from "@/lib/relations"
 import { pageMetadata, SITE_DESCRIPTION, SITE_TITLE } from "@/lib/siteMetadata"
 import { getEntityList } from "@/lib/content/entities.server"
 import type { DrawnVessel } from "@/lib/components/teaware-drawing/TeawareDrawing"
@@ -23,12 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-	const [all, vessels, origins, vendors] = await Promise.all([
-		getExplorerSessions(),
-		getEntityList("vessel"),
-		getEntityList("origin"),
-		getVendors(),
-	])
+	const [all, vessels] = await Promise.all([getExplorerSessions(), getEntityList("vessel")])
 	// One clock for the whole list, so every card's tape ages against the same "now".
 	const now = new Date()
 	// how often each vessel was brewed in, and when last
@@ -56,15 +52,14 @@ export default async function HomePage() {
 	const stats: HeroStats = {
 		sessions: all.length,
 		since: dates.length ? new Date(dates[0]).getFullYear() : null,
-		lastSteeped: dates.length ? dates[dates.length - 1].slice(0, 10).replace(/-/g, ".") : null,
-		vintages: years.length ? [Math.min(...years), Math.max(...years)] : null,
-		origins: origins.length,
-		vendors: vendors.length,
-		vessels: vessels.length,
+		oldest: years.length ? Math.min(...years) : null,
+		// what the sessions actually came from, the same tally the Explorer keeps
+		origins: new Set(all.flatMap((s) => entityKeys(s, "origin"))).size,
+		vendors: new Set(all.flatMap((s) => entityKeys(s, "vendor"))).size,
 	}
 
 	return (
-		<div className="relative inset-0 h-screen py-6 space-y-1.5">
+		<div className="relative pt-4 pb-10 xl:pt-0">
 			<Hero vessels={drawn} stats={stats} />
 			<SessionLog sessions={all} now={now} />
 		</div>

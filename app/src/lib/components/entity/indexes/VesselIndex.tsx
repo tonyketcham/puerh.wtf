@@ -49,7 +49,7 @@ export default function VesselIndex({ vessels }: { vessels: EntityListItem[] }) 
 			<IndexHeader
 				kind="vessel"
 				title="Teaware"
-				summary={`// ${vessels.length} vessels · ${used} in the log · ${index.sessions.length} sessions poured`}
+				summary={`${used === vessels.length ? `All ${vessels.length} pots, bowls and cups` : `${used} of ${vessels.length} pots, bowls and cups`} behind ${index.sessions.length} sessions, busiest first.`}
 			/>
 			<ol className="grid grid-cols-1 gap-4 sm:grid-cols-2" data-recording-key="vessel-index">
 				{cards.map(({ v, model, facts, rotation }, i) => {
@@ -59,7 +59,7 @@ export default function VesselIndex({ vessels }: { vessels: EntityListItem[] }) 
 						v.vessel?.volume_ml ? `${v.vessel.volume_ml} ml` : null,
 					]
 						.filter(Boolean)
-						.join(" · ")
+						.join(", ")
 					const count = model.stats.count
 					return (
 						<motion.li
@@ -92,13 +92,13 @@ export default function VesselIndex({ vessels }: { vessels: EntityListItem[] }) 
 											slug={v.slug}
 											className="block outline-none text-white/90 hover:text-white focus-visible:underline after:absolute after:inset-0"
 										>
-											<span data-morph-title className="font-rock-3d text-xl leading-tight">
+											<span data-morph-title className="text-xl leading-tight">
 												{v.title}
 											</span>
 										</EntityLink>
-										<p className="mt-1 text-[11px] text-white/45 truncate">
+										<p className="mt-1 text-[13px] text-white/60 truncate">
 											{v.hanzi && (
-												<span lang="zh" className="mr-1.5 text-white/35">
+												<span lang="zh" className="mr-1.5 text-white/50">
 													{v.hanzi}
 												</span>
 											)}
@@ -107,21 +107,20 @@ export default function VesselIndex({ vessels }: { vessels: EntityListItem[] }) 
 									</div>
 									<span className="flex flex-col items-end shrink-0">
 										<span
-											className="text-lg leading-none tabular-nums"
-											style={{ color: model.accentText }}
+											className="text-[19px] leading-none tabular-nums text-white"
 										>
 											{count || "–"}
 										</span>
-										<span className="text-[10px] text-white/30">
+										<span className="text-[11px] text-white/50">
 											{count === 1 ? "session" : "sessions"}
 										</span>
 									</span>
 								</div>
 								{facts.length > 0 && (
-									<dl className="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+									<dl className="flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
 										{facts.map((f) => (
 											<div key={f.k} title={f.title} className="flex items-baseline gap-1.5">
-												<dt className="text-white/30">{f.k}</dt>
+												<dt className="text-white/50">{f.k}</dt>
 												<dd className="tabular-nums text-white/70">{f.v}</dd>
 											</div>
 										))}
@@ -129,8 +128,8 @@ export default function VesselIndex({ vessels }: { vessels: EntityListItem[] }) 
 								)}
 								{domain && (
 									<div className="mt-auto space-y-1">
-										<p className="text-[10px] text-white/30">
-											{rotation ? `// ${rotation}` : "// not in the log yet"}
+										<p className="text-xs text-white/60">
+											{rotation ?? "Not brewed in yet"}
 										</p>
 										<UseStrip sessions={model.sessions} domain={domain} axis />
 									</div>

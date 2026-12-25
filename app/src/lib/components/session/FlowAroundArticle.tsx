@@ -20,10 +20,10 @@ export const ARTICLE_REFLOW_EVENT = "session-article-reflow"
 /** Clearance (px) between the cube's outline and the text beside it. */
 const GAP_X = 28
 const GAP_Y = 14
-/** A column beside the cube narrower than this is left empty instead of holding a sliver of text. */
+/** A slot beside the cube narrower than this is left empty instead of holding a sliver of text. */
 const MIN_SLOT = 140
-/** Below this width per side, the cube stacks above the notes instead of sitting inside them. */
-const MIN_COLUMN = 180
+/** The narrowest column of prose worth setting beside the cube; below it, the cube stacks above. */
+const MIN_COLUMN = 280
 const BLOCK_SELECTOR = "p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,dd,dt,figcaption,pre"
 /** Inline elements a flowed block may contain; anything else (img, code…) keeps its block whole. */
 const FLOWABLE_INLINE = new Set(["A", "STRONG", "EM", "B", "I", "SPAN", "U", "S", "DEL", "MARK", "ABBR", "BR"])
@@ -161,7 +161,7 @@ function flowBlock(
 			...(spacing ? { letterSpacing: spacing } : {}),
 		}
 	})
-	// line slots in reading order, row by row: one full-width slot, or a slot each side of the cube
+	// line slots in reading order, row by row: one full-width slot, or what the cube leaves of it
 	type Slot = { x: number; y: number; w: number }
 	const queued: Slot[] = []
 	let row = 0
@@ -270,13 +270,14 @@ function flowBlock(
 
 export interface FlowAroundArticleProps {
 	html: string
-	/** Sits centered inside the notes; its [data-flow-shape] descendants are what text avoids */
+	/** Sits against the right margin of the notes; its [data-flow-shape] descendants are what text avoids */
 	obstacle?: ReactNode
 }
 
 /**
- * The session write-up, with the photo cube set into the middle of it and the prose flowing
- * around both sides of its tilted outline (CSS floats can only push text to one side).
+ * The session write-up, with the photo cube set into its right margin and the prose following the
+ * cube's tilted outline line by line. It used to sit in the middle with prose on both sides, which
+ * made every line jump the photo mid-sentence; a reader's eye should only ever return left.
  *
  * Owns [data-session-article]'s DOM: only the blocks beside the cube are rebuilt, line by line,
  * and their original nodes go back before every relayout. Everyone else still only measures it;
@@ -320,13 +321,13 @@ export default function FlowAroundArticle({ html, obstacle }: FlowAroundArticleP
 			const width = article.clientWidth
 			const box = bounds(shapes)
 			const cubeW = box.maxX - box.minX
-			if ((width - cubeW) / 2 - GAP_X < MIN_COLUMN) return setMode("stack")
+			if (width - cubeW - GAP_X < MIN_COLUMN) return setMode("stack")
 
-			// the cube starts where the first paragraph does, centered between the margins
+			// the cube starts where the first paragraph does, hard against the right margin
 			const articleRect = article.getBoundingClientRect()
 			const firstP = article.querySelector("p")
 			const anchorTop = firstP ? firstP.getBoundingClientRect().top - articleRect.top : 0
-			const dx = (width - cubeW) / 2 - box.minX
+			const dx = width - box.maxX
 			const dy = anchorTop - box.minY
 			const placed = shapes.map((poly) => poly.map((p) => ({ x: p.x + dx, y: p.y + dy })))
 			const exTop = box.minY + dy - GAP_Y
@@ -417,6 +418,7 @@ export default function FlowAroundArticle({ html, obstacle }: FlowAroundArticleP
 					className={cn(
 						"relative z-10 w-max mx-auto mb-12",
 						"group-data-[flow=pending]/flow:absolute group-data-[flow=pending]/flow:invisible",
+						"group-data-[flow=stack]/flow:mt-14",
 						"group-data-[flow=wrap]/flow:absolute group-data-[flow=wrap]/flow:m-0"
 					)}
 				>
@@ -426,7 +428,7 @@ export default function FlowAroundArticle({ html, obstacle }: FlowAroundArticleP
 
 			<article
 				ref={articleRef}
-				className="prose prose-invert max-w-none transition-opacity duration-300 group-data-[flow=pending]/flow:opacity-0"
+				className="prose prose-invert max-w-none prose-p:max-w-[74ch] prose-li:max-w-[74ch] transition-opacity duration-300 group-data-[flow=pending]/flow:opacity-0"
 				data-session-article
 				dangerouslySetInnerHTML={{ __html: html }}
 			/>

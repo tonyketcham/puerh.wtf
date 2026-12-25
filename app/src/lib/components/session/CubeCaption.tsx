@@ -237,7 +237,7 @@ function CubeCaption({ store, stages, alts, captions, accent }: CubeCaptionProps
 				</motion.span>
 
 				<motion.span
-					className={`${part} tabular-nums text-white/30`}
+					className={`${part} tabular-nums text-white/50`}
 					initial={false}
 					animate={{ x: digitsX }}
 					transition={move}

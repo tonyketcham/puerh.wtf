@@ -13,12 +13,12 @@ import { ContourFadeContext, type ContourFade } from "@/lib/components/map/conto
 import type { EntityPageData } from "@/lib/content/entities"
 import DotMap, { type DotMapPoint } from "./DotMap"
 import VesselHero from "@/lib/components/entity/vessel/VesselHero"
+import VendorMark from "@/lib/components/entity/VendorMark"
 import LeafGlyph, { leafSize } from "./LeafGlyph"
 import type { EntityModel } from "./model"
 import { ORIGIN_MAP_CLASS, originMapTransitionName } from "./viewTransition"
 
 const EASE = [0.22, 1, 0.36, 1] as const
-const CREAM = "#fff2ca"
 
 /**
  * The hero under the title (plan §3.2), per kind:
@@ -26,7 +26,7 @@ const CREAM = "#fff2ca"
  *   county or province frames the places within it), beside coordinates, precision and the
  *   garden elevations on a scale
  * - vendor: logo, city, links and a dot-map of the origins they sourced
- * - style / category: the category color as a field, with the description's lead as prose
+ * - style / category: the description's lead as prose, beside where it grows
  * - cultivar: hanzi and the leaf-size glyph beside the lead
  * - vessel: the vessel in use beside its spec, mean brew and rotation (VesselHero)
  */
@@ -51,7 +51,7 @@ export default function Hero({
 			return <VendorHero data={data} model={model} points={points} />
 		case "style":
 		case "category":
-			return <ColorFieldHero data={data} model={model} lead={lead} points={points} />
+			return <StyleHero data={data} model={model} lead={lead} points={points} />
 		case "cultivar":
 			return <CultivarHero data={data} lead={lead} points={points} model={model} />
 		case "vessel":
@@ -110,6 +110,7 @@ function OriginHero({
 	const geo = data.geo
 	const placed = !!geo && data.originKind !== "unknown"
 	const rings = model.stats.liquor.slice(0, 14)
+	const source = data.facts.find((f) => f.label === "source")
 	const inset = placed && hasDetail([{ slug: data.slug }])
 	const [reliefRef, reliefStyle, contourFade] = useHeroRelief()
 	// a node too coarse for an inset (a county, a province, a country): frame its points
@@ -122,12 +123,12 @@ function OriginHero({
 		viewTransitionClass: ORIGIN_MAP_CLASS,
 	} as CSSProperties
 	const comment = placed
-		? `// ${[data.hanzi, data.title].filter(Boolean).join(" ")}${
+		? `${[data.hanzi, data.title].filter(Boolean).join(" ")}${
 				inset ? "" : fit.length > 1 || fit[0] !== data.slug ? ` · ${fit.length} places within` : ""
 		  }`
-		: "// terra incognita: no surveyed point"
+		: "Terra incognita. Nobody has said where this is."
 	const caption = (
-		<span className="block px-1 py-0.5 -ml-0.5 rounded-[3px] bg-[#121012]/80 text-[10.5px] leading-snug text-white/45 map-label pointer-events-none truncate">
+		<span className="block px-1 py-0.5 -ml-0.5 rounded-[3px] bg-[#121012]/80 text-[11px] leading-snug text-white/60 map-label pointer-events-none truncate">
 			{comment}
 		</span>
 	)
@@ -184,26 +185,25 @@ function OriginHero({
 			</motion.div>
 
 			<dl className="grid grid-cols-1 @sm/editor:grid-cols-2 @xl/editor:flex @xl/editor:flex-col justify-center gap-x-6 gap-y-3 px-5 py-4 border-t @xl/editor:border-t-0 @xl/editor:border-l border-white/[0.06] text-xs">
-				{placed && (
-					<HeroFact label="coords" className="@max-xl/editor:hidden">
-						<span className="tabular-nums">
-							{fmtLat(geo!.lat)} {fmtLon(geo!.lon)}
-						</span>
-					</HeroFact>
-				)}
-				{geo && (
-					<HeroFact label="precision">
-						{geo.precision}
-						{geo.radius_km ? <span className="text-white/40"> ±{geo.radius_km} km</span> : null}
-						<span className="text-white/40"> · {geo.confidence}</span>
-					</HeroFact>
-				)}
-				<HeroFact label="gardens">
+				<HeroFact label="gardens at">
 					<ElevationScale range={geo?.elevation_m ?? null} color={model.accentText} />
 				</HeroFact>
+				{source?.href && (
+					<HeroFact label="source">
+						<a
+							href={source.href}
+							target="_blank"
+							rel="noopener"
+							title={source.href}
+							className="block truncate rounded-sm underline decoration-white/25 underline-offset-[3px] outline-none hover:decoration-white/70 focus-visible:ring-1 focus-visible:ring-white/40"
+						>
+							{source.value}
+						</a>
+					</HeroFact>
+				)}
 				{data.groups.length > 0 && (
-					<HeroFact label="groups">
-						{data.groups.map((g) => g.replace(/-/g, " ")).join(" · ")}
+					<HeroFact label="one of">
+						{data.groups.map((g) => g.replace(/-/g, " ")).join(", ")}
 					</HeroFact>
 				)}
 			</dl>
@@ -214,7 +214,7 @@ function OriginHero({
 /** 0 → 2,600 m as a vertical-ish ruler laid flat, the garden band lit. */
 function ElevationScale({ range, color }: { range: [number, number] | null; color: string }) {
 	const reduce = useReducedMotion() ?? false
-	if (!range) return <span className="text-white/35">unrecorded</span>
+	if (!range) return <span className="text-white/50">unrecorded</span>
 	const [lo, hi] = range
 	const left = (Math.min(lo, ELEV_MAX) / ELEV_MAX) * 100
 	const width = Math.max(1.5, ((Math.min(hi, ELEV_MAX) - Math.min(lo, ELEV_MAX)) / ELEV_MAX) * 100)
@@ -266,23 +266,25 @@ function VendorHero({
 	return (
 		<div className="grid grid-cols-1 overflow-hidden rounded-lg ring-1 ring-inset ring-white/[0.07] @lg/editor:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
 			<div className="flex items-center gap-4 p-5">
-				<Logo src={data.image} title={data.title} />
-				<div className="min-w-0 space-y-1.5 text-xs">
-					{data.place && <p className="text-white/70">{data.place}</p>}
+				<VendorMark src={data.image} title={data.title} sizes="64px" className="size-16 text-2xl" />
+				<div className="min-w-0 text-sm">
 					{data.links.length > 0 && (
-						<ul className="flex flex-wrap gap-x-3 gap-y-1">
+						<ul className="space-y-1">
 							{data.links.map((l) => (
 								<li key={l.href}>
 									<a
 										href={l.href}
 										target="_blank"
 										rel="noopener"
-										className="inline-flex items-center gap-1 rounded-sm outline-none text-white/45 transition-colors hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
+										className="group/out inline-flex items-baseline gap-1.5 rounded-sm outline-none text-white/75 transition-colors hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
 									>
-										<span aria-hidden className="text-white/30">
+										{l.label === "website" ? hostOf(l.href) : l.label}
+										<span
+											aria-hidden
+											className="text-white/40 transition-transform duration-200 ease-out group-hover/out:translate-x-0.5 group-hover/out:-translate-y-0.5"
+										>
 											↗
 										</span>
-										{l.label}
 									</a>
 								</li>
 							))}
@@ -301,13 +303,13 @@ function VendorHero({
 							accent={model.accentText}
 							recordingKey="vendor-sourcing-map"
 						/>
-						<p className="absolute left-4 top-3 text-[10.5px] text-white/40">{"// sourcing"}</p>
+						<p className="absolute left-4 top-3 text-[11px] text-white/60">Where their tea grew</p>
 					</>
 				) : (
 					<>
 						<Hatch className="absolute inset-0 w-full h-full" spacing={7} />
-						<p className="absolute left-4 top-3 text-[10.5px] text-white/45">
-							{"// sourcing undisclosed"}
+						<p className="absolute left-4 top-3 text-[11px] text-white/60">
+							They don’t say where it grew
 						</p>
 					</>
 				)}
@@ -316,47 +318,11 @@ function VendorHero({
 	)
 }
 
-/** Vendor mark: the logo on a hairline ring, or its initial in Rock 3D when there's none. */
-export function Logo({
-	src,
-	title,
-	className,
-}: {
-	src: string | null
-	title: string
-	className?: string
-}) {
-	const [failed, setFailed] = useState<string | null>(null)
-	const show = !!src && failed !== src
-	return (
-		<span
-			aria-hidden
-			className={cn(
-				"grid overflow-hidden rounded-full place-items-center size-16 shrink-0 ring-1 ring-white/15 bg-white/[0.04] font-rock-3d text-3xl leading-none text-white/60",
-				className
-			)}
-		>
-			{show ? (
-				<ResponsiveImage
-				sizes="64px"
-					src={src}
-					alt=""
-					loading="lazy"
-					onError={() => setFailed(src)}
-					className="object-cover w-full h-full"
-				/>
-			) : (
-				title.trim()[0]?.toUpperCase()
-			)}
-		</span>
-	)
-}
-
 // ---------------------------------------------------------------------------
 // Style / category
 // ---------------------------------------------------------------------------
 
-function ColorFieldHero({
+function StyleHero({
 	data,
 	model,
 	lead,
@@ -368,9 +334,6 @@ function ColorFieldHero({
 	/** the group's origins, each in its sessions' blended liquor */
 	points: DotMapPoint[]
 }) {
-	const reduce = useReducedMotion() ?? false
-	const color = data.color || model.node?.color || model.accent
-	const category = data.kind === "style" ? data.ancestors[0] : null
 	// sessions with no surveyed origin among the dots (blends, undisclosed gardens)
 	const unplaced = useMemo(() => {
 		const slugs = new Set(points.map((p) => p.slug))
@@ -380,43 +343,12 @@ function ColorFieldHero({
 	}, [points, model.sessions])
 	return (
 		<div className="grid grid-cols-1 overflow-hidden rounded-lg ring-1 ring-inset ring-white/[0.07] @lg/editor:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-			<div className="relative">
-				<motion.div
-					aria-hidden
-					className="absolute inset-0 origin-left"
-					style={{
-						background: `linear-gradient(100deg, color-mix(in oklab, ${color} 30%, transparent), color-mix(in oklab, ${color} 7%, transparent) 55%, transparent 85%)`,
-					}}
-					initial={reduce ? { opacity: 0 } : { scaleX: 0, opacity: 0.4 }}
-					animate={reduce ? { opacity: 1 } : { scaleX: 1, opacity: 1 }}
-					transition={{ duration: 0.7, ease: EASE, delay: 0.1 }}
-				/>
-				<span
-					aria-hidden
-					className="absolute inset-y-0 left-0 w-[3px]"
-					style={{ backgroundColor: color }}
-				/>
-				<div className="relative px-6 py-5 space-y-3">
-					<p className="flex items-center gap-2 text-[10.5px] text-white/50">
-						<span aria-hidden className="size-2 rounded-[2px]" style={{ backgroundColor: color }} />
-						{category ? (
-							<>
-								{category.title.toLowerCase()}{" "}
-								<span className="text-white/30">· {color.toLowerCase()}</span>
-							</>
-						) : (
-							<>
-								{data.children.length} {data.children.length === 1 ? "style" : "styles"}
-								<span className="text-white/30">· {color.toLowerCase()}</span>
-							</>
-						)}
-					</p>
-					{lead ? (
-						<div className="text-[15px] leading-relaxed max-w-prose text-white/80">{lead}</div>
-					) : (
-						<p className="text-sm text-white/40">{"// no description yet"}</p>
-					)}
-				</div>
+			<div className="px-6 py-6">
+				{lead ? (
+					<div className="text-[17px] leading-[1.55] max-w-[38ch] text-white/85 text-pretty">{lead}</div>
+				) : (
+					<p className="text-[15px] text-white/60">Nothing written about this one yet.</p>
+				)}
 			</div>
 			{/* where the group grows (plan §2.4): only its own rings */}
 			<div className="relative border-t @lg/editor:border-t-0 @lg/editor:border-l border-white/[0.06] min-h-52">
@@ -432,20 +364,20 @@ function ColorFieldHero({
 								recordingKey={`${data.kind}-origins-map`}
 							/>
 						</div>
-						<p className="absolute left-4 top-3 text-[10.5px] text-white/40 pointer-events-none">
-							{`// grown · ${points.length} ${points.length === 1 ? "place" : "places"}`}
+						<p className="absolute left-4 top-3 text-[11px] text-white/60 pointer-events-none">
+							{points.length === 1 ? "Grown in one place" : `Grown in ${points.length} places`}
 						</p>
 						{unplaced > 0 && (
-							<p className="absolute left-4 bottom-2.5 text-[10.5px] text-white/25 pointer-events-none">
-								{`// + ${unplaced} unplaced: blends, undisclosed`}
+							<p className="absolute left-4 bottom-2.5 text-[11px] text-white/50 pointer-events-none">
+								{`${unplaced} more ${unplaced === 1 ? "is a blend or doesn’t" : "are blends or don’t"} say`}
 							</p>
 						)}
 					</>
 				) : (
 					<>
 						<Hatch className="absolute inset-0 w-full h-full" spacing={7} />
-						<p className="absolute left-4 top-3 text-[10.5px] text-white/45">
-							{model.sessions.length ? "// blends · no surveyed gardens" : "// not yet tasted"}
+						<p className="absolute left-4 top-3 text-[11px] text-white/60">
+							{model.sessions.length ? "Blends, with no gardens named" : "Not tasted yet"}
 						</p>
 					</>
 				)}
@@ -483,28 +415,28 @@ function CultivarHero({
 						</span>
 					) : null}
 					<LeafGlyph size={size} color={model.accentText} className="w-10" />
-					<span className="text-[10px] text-white/35">{size ? `${size} leaf` : "leaf ?"}</span>
+					<span className="text-[11px] text-white/50">{size ? `${size} leaf` : "leaf size unknown"}</span>
 				</div>
 				<div
 					className={cn(
 						"min-w-0 text-[15px] leading-relaxed text-white/80",
-						!lead && "text-sm text-white/40"
+						!lead && "text-sm text-white/60"
 					)}
 				>
-					{lead ?? "// no description yet"}
+					{lead ?? "No description yet."}
 				</div>
 			</div>
 			<div className="relative border-t @lg/editor:border-t-0 @lg/editor:border-l border-white/[0.06] min-h-32">
 				{points.length ? (
 					<>
 						<DotMap points={points} width={300} height={140} labels={3} accent={model.accentText} />
-						<p className="absolute left-4 top-3 text-[10.5px] text-white/40">{"// grown"}</p>
+						<p className="absolute left-4 top-3 text-[11px] text-white/60">Where it grows</p>
 					</>
 				) : (
 					<>
 						<Hatch className="absolute inset-0 w-full h-full" spacing={7} />
-						<p className="absolute left-4 top-3 text-[10.5px] text-white/45">
-							{"// no surveyed gardens"}
+						<p className="absolute left-4 top-3 text-[11px] text-white/60">
+							No mapped gardens yet
 						</p>
 					</>
 				)}
@@ -526,11 +458,16 @@ function HeroFact({
 }) {
 	return (
 		<div className={cn("grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-2", className)}>
-			<dt className="text-[10.5px] text-white/35">{label}</dt>
+			<dt className="text-xs text-white/55">{label}</dt>
 			<dd className="min-w-0 text-white/80">{children}</dd>
 		</div>
 	)
 }
 
-const fmtLat = (lat: number) => `${Math.abs(lat).toFixed(3)}°${lat >= 0 ? "N" : "S"}`
-const fmtLon = (lon: number) => `${Math.abs(lon).toFixed(3)}°${lon >= 0 ? "E" : "W"}`
+const hostOf = (href: string) => {
+	try {
+		return new URL(href).hostname.replace(/^www\./, "")
+	} catch {
+		return href
+	}
+}

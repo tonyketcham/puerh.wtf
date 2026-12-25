@@ -15,10 +15,10 @@ const MAX_TAILS = 3
 
 /** What to call a session with no origin. */
 export function originNoteLabel(note: OriginNote | null | undefined): string {
-	if (note === "blend") return "blend · undisclosed"
-	if (note === "undisclosed") return "undisclosed"
-	if (note === "unknown") return "unknown"
-	return "unrecorded"
+	if (note === "blend") return "a blend, origins unsaid"
+	if (note === "undisclosed") return "origin undisclosed"
+	if (note === "unknown") return "origin unknown"
+	return "origin not recorded"
 }
 
 export interface OriginTrailProps {
@@ -66,7 +66,7 @@ export default function OriginTrail({
 	if (!common.length && !tails.length) {
 		return (
 			<span
-				className={cn("inline-flex items-center gap-2 text-xs text-white/45", className)}
+				className={cn("inline-flex items-center gap-2 text-xs text-white/60", className)}
 				data-recording-key={recordingKey}
 				title="No surveyed origin"
 			>
@@ -82,13 +82,13 @@ export default function OriginTrail({
 			slug={node._slug}
 			variant="crumb"
 			current={current}
-			glyph={false}
+			mark={false}
 			count={tree ? countOf?.(node._slug) : undefined}
 			label={
 				<>
 					{node.title}
 					{current && !tree && node.hanzi && (
-						<span lang="zh" className="ml-1.5 text-white/30">
+						<span lang="zh" className="ml-1.5 text-white/50">
 							{node.hanzi}
 						</span>
 					)}
@@ -120,9 +120,6 @@ export default function OriginTrail({
 					tree ? "flex-wrap" : "flex-nowrap overflow-hidden whitespace-nowrap"
 				)}
 			>
-				<li aria-hidden className="mr-0.5 text-[0.9em] text-white/30">
-					^
-				</li>
 				<AnimatePresence mode="popLayout" initial={false}>
 					{common.map((node, i) => (
 						<motion.li
@@ -157,15 +154,15 @@ export default function OriginTrail({
 							{...enter(common.length)}
 						>
 							{common.length > 0 && sep}
-							<span className="text-white/25">{"{"}</span>
+							<span className="text-white/50">{"{"}</span>
 							{shownTails.map((tail, i) => (
 								<Fragment key={tail[tail.length - 1].id}>
-									{i > 0 && <span className="text-white/25">,</span>}
+									{i > 0 && <span className="text-white/50">,</span>}
 									{crumb(tail[tail.length - 1], false)}
 								</Fragment>
 							))}
-							{hidden > 0 && <span className="text-white/35">, +{hidden}</span>}
-							<span className="text-white/25">{"}"}</span>
+							{hidden > 0 && <span className="text-white/50">, +{hidden}</span>}
+							<span className="text-white/50">{"}"}</span>
 						</motion.li>
 					)}
 				</AnimatePresence>

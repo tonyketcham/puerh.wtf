@@ -516,7 +516,7 @@ export default function RadarChart({
 					const textAnchor = anchorFor(angle)
 					const isActive = safeActive === i
 					const dim = safeActive !== null && !isActive
-					const w = axis.length * 7.9 + 10
+					const w = formatAxisLabel(axis).length * 7.4 + 10
 					const rx =
 						textAnchor === "middle" ? x - w / 2 : textAnchor === "start" ? x - 5 : x - w + 5
 					const s = target.s[i]
@@ -581,7 +581,7 @@ export default function RadarChart({
 									transition: "fill 160ms ease-out",
 								}}
 							>
-								{axis}
+								{formatAxisLabel(axis)}
 							</motion.text>
 						</motion.g>
 					)

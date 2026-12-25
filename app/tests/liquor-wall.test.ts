@@ -90,19 +90,20 @@ test.describe("Liquor wall", () => {
 		await expect(page.getByRole("heading", { level: 1, name: "Liquor" })).toBeVisible()
 		await expect(wall(page)).toHaveAttribute("data-cut", "cross")
 		await expect.poll(() => inked(page)).toBeGreaterThan(50_000)
-		await expect(page.locator("[data-liquor-legend]")).toContainText("have no cup photo")
+		await expect(page.locator("[data-liquor-legend]")).toContainText("were never measured")
 		// the ten flavor bearings are lettered round the datum
-		await expect(page.locator("[data-liquor-wall] svg text", { hasText: "nuts + roast" })).toHaveCount(1)
+		await expect(page.locator("[data-liquor-wall] svg text", { hasText: "nuts & roast" })).toHaveCount(1)
 	})
 
 	test("the schedule lists exactly the measured sessions, and no dry ring is among them", async ({ page }) => {
 		await open(page)
 		const listed = await schedule(page).evaluateAll((links) => links.map((a) => a.getAttribute("data-ring")!))
 		expect([...listed].sort()).toEqual(measured)
-		// every row names the measured colour, and leads to that session
+		// every row says the measured colour in words (its hex on hover), and leads to that session
 		for (const slug of measured.slice(0, 5)) {
 			const row = page.locator(`[data-liquor-schedule] a[data-ring="${slug}"]`)
-			await expect(row).toContainText(/#[0-9a-f]{6}/)
+			await expect(row.locator("[title^='#']")).toHaveAttribute("title", /^#[0-9a-f]{6}$/i)
+			await expect(row.locator("[title^='#']")).toHaveText(/^[a-z ]+$/)
 			await expect(row).toHaveAttribute("href", new RegExp(`/sessions/\\d{4}/\\d{2}/${slug}/?$`))
 		}
 		// the rest of the log is present, and plainly not measured
@@ -118,7 +119,7 @@ test.describe("Liquor wall", () => {
 		const { x, y } = await ringPoint(page, slug)
 		await page.mouse.move(x, y)
 		await expect(inspector(page)).toContainText("Asamiya Black")
-		await expect(inspector(page)).toContainText("#b94801")
+		await expect(inspector(page)).toContainText("rust")
 		await expect(page.locator(`[data-liquor-schedule] a[data-ring="${slug}"]`)).toHaveClass(/text-white(?!\/)/)
 		await page.mouse.click(x, y)
 		await expect(page).toHaveURL(new RegExp(`/sessions/\\d{4}/\\d{2}/${slug}/?$`))
@@ -128,7 +129,7 @@ test.describe("Liquor wall", () => {
 		await open(page)
 		const { x, y } = await ringPoint(page, "2010-milk-float-nomad")
 		await page.mouse.move(x, y)
-		await expect(inspector(page)).toContainText("No cup photo, so its color was not measured")
+		await expect(inspector(page)).toContainText("Its color was never measured")
 		await expect(inspector(page)).not.toContainText(/#[0-9a-f]{6}/)
 	})
 

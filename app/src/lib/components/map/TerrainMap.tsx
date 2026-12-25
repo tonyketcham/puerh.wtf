@@ -564,20 +564,20 @@ function TerrainMapView({
 			{furniture && !bare && (
 				<motion.div
 					className={cn(
-						"absolute inset-x-2.5 bottom-2 flex items-end justify-between gap-3 pointer-events-none text-[9px] leading-none text-white/40",
-						variant === "overlay" && "inset-x-4 bottom-3 text-[10px]"
+						"absolute inset-x-2.5 bottom-2 flex items-end justify-between gap-3 pointer-events-none text-[11px] leading-none text-white/60",
+						variant === "overlay" && "inset-x-4 bottom-3 text-[11px]"
 					)}
 					style={fade ? { opacity: fade } : undefined}
 				>
 					<span data-map-reserve="" className="flex items-center min-w-0 gap-3">
 						<ScaleBar camera={camera} target={compact ? 44 : 72} />
 						{!compact && (
-							<Readout camera={camera} rootRef={rootRef} rest={readout} className="text-white/35" />
+							<Readout camera={camera} rootRef={rootRef} rest={readout} className="text-white/50" />
 						)}
 					</span>
 					<span data-map-reserve="" className="flex items-end min-w-0 gap-3">
 						{compact && (
-							<Readout camera={camera} rootRef={rootRef} rest={readout} className="text-white/35" />
+							<Readout camera={camera} rootRef={rootRef} rest={readout} className="text-white/50" />
 						)}
 						{footer}
 						{showMinimap && !compact && (

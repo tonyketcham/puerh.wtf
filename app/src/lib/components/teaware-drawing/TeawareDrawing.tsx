@@ -391,11 +391,8 @@ export default function TeawareDrawing({
 			}}
 			data-recording-key="teaware-drawing"
 		>
-			<div className="flex items-center justify-between gap-3 text-[10.5px]">
-				<span className="hidden sm:inline shrink-0 whitespace-nowrap text-white/30 tabular-nums">
-					{`// fig. ${String(active + 1).padStart(2, "0")}/${String(DRAWINGS.length).padStart(2, "0")}`}
-				</span>
-				<div role="tablist" aria-label="Teaware drawings" className="flex min-w-0 gap-3 overflow-x-auto">
+			<div className="flex items-center justify-between gap-3 text-xs">
+				<div role="tablist" aria-label="Teaware drawings" className="flex flex-wrap min-w-0 gap-x-3 gap-y-1.5 text-[11px] max-sm:flex-nowrap max-sm:gap-x-4 max-sm:text-xs max-sm:overflow-x-auto [scrollbar-width:none] max-sm:py-3 max-sm:-my-3 max-sm:pr-10 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]">
 					{DRAWINGS.map((d, i) => {
 						const on = i === active
 						return (
@@ -406,8 +403,8 @@ export default function TeawareDrawing({
 								aria-selected={on}
 								onClick={() => setActive(i)}
 								className={cn(
-									"relative pb-1 whitespace-nowrap transition-colors",
-									on ? "text-white/85" : "text-white/35 hover:text-white/60"
+									"relative pb-1 whitespace-nowrap transition-colors max-sm:before:absolute max-sm:before:-inset-y-3 max-sm:before:-inset-x-2",
+									on ? "text-white/85" : "text-white/50 hover:text-white/80"
 								)}
 							>
 								{d.short}
@@ -428,12 +425,6 @@ export default function TeawareDrawing({
 			</div>
 
 			<div ref={boxRef} className={cn("relative w-full h-[260px] md:h-[300px] mt-2", stageClassName)}>
-				{/* crop marks: the sheet's corners, nothing else of a frame */}
-				{["top-0 left-0 border-t border-l", "top-0 right-0 border-t border-r", "bottom-0 left-0 border-b border-l", "bottom-0 right-0 border-b border-r"].map(
-					(c) => (
-						<span key={c} aria-hidden className={cn("absolute w-2.5 h-2.5 border-white/20", c)} />
-					)
-				)}
 				<canvas
 					ref={canvasRef}
 					tabIndex={0}
@@ -462,21 +453,19 @@ export default function TeawareDrawing({
 					) : (
 						<span className="text-white/85">{info.title}</span>
 					)}
-					{info.hanzi && <span className="text-white/45">{info.hanzi}</span>}
+					{info.hanzi && <span className="text-white/60">{info.hanzi}</span>}
 				</span>
 				<ScaleBar pxPerMm={pxPerMm} />
-				<span className="col-span-2 tabular-nums text-white/40">{facts.join(" · ")}</span>
-				<span className="col-span-2 sm:col-span-1 text-[10.5px] text-white/30">
-					{`// ${
-						vessel?.sessions
-							? `${vessel.sessions} ${vessel.sessions === 1 ? "session" : "sessions"}${
-									vessel.lastBrewed ? ` · last brewed ${vessel.lastBrewed}` : ""
-							  }`
-							: spec.note ?? ""
-					}`}
+				<span className="col-span-2 text-white/60">{facts.join(", ")}</span>
+				<span className="col-span-2 sm:col-span-1 text-[11px] text-white/50">
+					{vessel?.sessions
+						? `Brewed in ${vessel.sessions === 1 ? "once" : `${vessel.sessions} times`}${
+								vessel.lastBrewed ? `, last on ${vessel.lastBrewed}` : ""
+						  }`
+						: spec.note ?? ""}
 				</span>
-				<span className="col-span-2 sm:col-span-1 text-[10.5px] sm:text-right text-white/30">
-					{`drag to turn${spec.action ? ` · tap to ${spec.action}` : ""}`}
+				<span className="col-span-2 sm:col-span-1 text-[11px] sm:text-right text-white/50">
+					{`Drag to turn${spec.action ? `, tap to ${spec.action}` : ""}`}
 				</span>
 			</figcaption>
 		</figure>
@@ -493,7 +482,7 @@ function ScaleBar({ pxPerMm }: { pxPerMm: number }) {
 	const w = mm * pxPerMm
 	const blocks = 5
 	return (
-		<span className="flex items-center gap-2 text-[10.5px] tabular-nums text-white/40" aria-label={`scale bar: about ${mm} mm`}>
+		<span className="flex items-center gap-2 text-[11px] tabular-nums text-white/60" aria-label={`scale bar: about ${mm} mm`}>
 			<svg width={w + 1} height={7} aria-hidden className="block overflow-visible">
 				{Array.from({ length: blocks }, (_, i) => (
 					<rect

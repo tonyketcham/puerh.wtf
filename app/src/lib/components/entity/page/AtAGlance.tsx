@@ -1,27 +1,26 @@
 "use client"
 
-import { flavorMidpoint } from "@/lib/sessionScores"
-
 import Link from "next/link"
-import { useMemo, type ReactNode } from "react"
-import { motion, useReducedMotion } from "motion/react"
+import { useMemo, useState } from "react"
+import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import Hatch from "@/lib/components/entity/Hatch"
 import { formatRating } from "@/lib/sessionSort"
-import { flavorPhaseMotion } from "@/lib/store/sessionAtom"
-import { sessionColor, type RelationIndex } from "@/lib/relations"
-import { FLAVOR_AXES, type FlavorAxis, type SessionFlavorAxes } from "@/lib/types/session"
+import { isRated } from "@/lib/sessionScores"
+import { leans } from "@/lib/flavorLeans"
+import type { RelationIndex } from "@/lib/relations"
+import { getLiquorColor } from "@/lib/liquor"
+import { liquorName } from "@/lib/liquorName"
+import type { ExplorerSession } from "@/lib/types/session"
 import { buildLink } from "@/lib/utils/BuildLinkToGivenCollectionNode"
 import { cn } from "@/lib/utils/cn"
-import CentroidRadar from "./CentroidRadar"
-import { byVintage, type SessionAnalysis } from "@/lib/sessionAnalysis"
-
-const EASE = [0.22, 1, 0.36, 1] as const
-const CREAM = "#fff2ca"
+import { sentence } from "@/lib/utils/sentence"
+import { byVintage, pouredColor, type SessionAnalysis } from "@/lib/sessionAnalysis"
 
 /**
- * ── At a glance ── (plan §3.2): how many, how old, how good, what color, and what it tastes
- * like against its parent (Yiwu over Xishuangbanna, a style over its category, a vendor over
- * the whole log). The radar follows the Properties scrubber.
+ * How many, how old, how good, what color, and how it leans against its parent: said as a
+ * sentence, because that is how you'd tell someone. Under it, every cup in order of vintage
+ * over the years it came from. The two are one instrument: point at a cup and its year lights,
+ * point at a year and its cups do, and the line beneath names what you're on.
  */
 export default function AtAGlance({
 	model,
@@ -32,307 +31,262 @@ export default function AtAGlance({
 	index: RelationIndex
 	title: string
 }) {
-	const { stats, reference } = model
-	const deltas = useMemo(
-		() => axisDeltas(stats.centroid, reference.stats.centroid),
-		[stats.centroid, reference.stats.centroid]
-	)
-	const lit = deltas.slice(0, 3).map((d) => d.axis)
-
-	if (!stats.count) {
+	if (!model.stats.count) {
 		return (
 			<div className="relative flex items-center h-20 overflow-hidden rounded-md ring-1 ring-inset ring-white/[0.06]">
 				<Hatch className="absolute inset-0 w-full h-full" spacing={7} />
-				<p className="relative px-5 text-sm text-white/55">
-					{"// not tasted yet: no session points at "}
-					<span className="text-white/80">{title}</span>
+				<p className="relative px-5 text-[15px] text-white/65">
+					Nobody here has tasted <span className="text-white/90">{title}</span> yet.
 				</p>
 			</div>
 		)
 	}
-
 	return (
-		<div className="space-y-6">
-			<dl className="grid grid-cols-2 @2xl/editor:grid-cols-4 gap-px overflow-hidden rounded-md bg-white/[0.06] ring-1 ring-inset ring-white/[0.06]">
-				<Stat
-					label="sessions"
-					value={stats.count}
-					sub={
-						model.direct && model.direct < stats.count
-							? `${model.direct} direct · ${stats.count - model.direct} below`
-							: model.direct === 0
-							? "all from below"
-							: "find all references ↓"
-					}
-				/>
-				<Stat
-					label="vintages"
-					value={
-						stats.years
-							? stats.years[0] === stats.years[1]
-								? stats.years[0]
-								: `${stats.years[0]}–${String(stats.years[1]).slice(2)}`
-							: "—"
-					}
-					sub={
-						stats.years && stats.years[1] > stats.years[0]
-							? `${stats.years[1] - stats.years[0]} years apart`
-							: "one vintage"
-					}
-				/>
-				<Stat
-					label="avg rating"
-					value={
-						stats.avgRating != null ? formatRating(Math.round(stats.avgRating * 10) / 10) : "—"
-					}
-					sub={
-						reference.stats.avgRating != null && stats.avgRating != null
-							? `${signed(stats.avgRating - reference.stats.avgRating)} vs ${short(
-									reference.label
-							  )}`
-							: undefined
-					}
-				/>
-				<Stat
-					label="liquor"
-					value={
-						<span className="inline-flex items-center gap-2">
-							<span
-								aria-hidden
-								className="size-3.5 rounded-[3px] ring-1 ring-inset ring-white/20"
-								style={{ backgroundColor: model.accent }}
-							/>
-							<span className="uppercase">{model.accent.slice(1)}</span>
-						</span>
-					}
-					sub={`${stats.count === 1 ? "one cup" : `${stats.count} cups`} blended`}
-				/>
-			</dl>
-
-			<div className="grid grid-cols-1 items-center gap-x-8 gap-y-6 @xl/editor:grid-cols-[minmax(0,1fr)_minmax(200px,260px)]">
-				<div className="min-w-0 space-y-6">
-					<VintageStrip model={model} index={index} />
-
-					<LiquorTimeline model={model} />
-
-					{deltas.length > 0 && (
-						<div className="space-y-2">
-							<p className="text-[11px] text-white/35">
-								{"// leans, vs "}
-								{reference.label}
-							</p>
-							<ul className="flex flex-wrap gap-1.5">
-								{deltas.slice(0, 5).map((d, i) => (
-									<motion.li
-										key={d.axis}
-										initial={{ opacity: 0, y: 4 }}
-										animate={{ opacity: 1, y: 0 }}
-										transition={{ duration: 0.35, ease: EASE, delay: 0.5 + i * 0.05 }}
-										className={cn(
-											"inline-flex items-center h-6 gap-1.5 px-2 text-xs rounded-[4px] ring-1 ring-inset",
-											i < 3 ? "ring-white/[0.12] text-white/85" : "ring-white/[0.06] text-white/50"
-										)}
-									>
-										<span>{d.axis.replace(/_/g, " ")}</span>
-										<span
-											className="tabular-nums"
-											style={{ color: d.delta > 0 ? model.accentText : "rgb(255 255 255 / 0.45)" }}
-										>
-											{signed(d.delta)}
-										</span>
-									</motion.li>
-								))}
-							</ul>
-						</div>
-					)}
-				</div>
-
-				<figure className="relative self-start max-w-[300px] w-full mx-auto">
-					<CentroidRadar
-						centroid={stats.centroid}
-						reference={reference.stats.centroid}
-						color={model.accentText}
-						phase={flavorPhaseMotion}
-						highlight={lit}
-						className="block w-full"
-						recordingKey="entity-centroid-radar"
-					/>
-					<figcaption className="flex items-center justify-center gap-4 -mt-2 text-[10px] text-white/40">
-						<span className="inline-flex items-center gap-1.5">
-							<span
-								aria-hidden
-								className="w-3 h-[2px] rounded-full"
-								style={{ background: model.accentText }}
-							/>
-							{short(title, 18)}
-						</span>
-						<span className="inline-flex items-center gap-1.5">
-							<svg aria-hidden width="12" height="2" className="overflow-visible">
-								<line
-									x1="0"
-									y1="1"
-									x2="12"
-									y2="1"
-									stroke={CREAM}
-									strokeOpacity={0.5}
-									strokeDasharray="1.5 2.5"
-									strokeLinecap="round"
-								/>
-							</svg>
-							{short(reference.label, 18)}
-						</span>
-					</figcaption>
-				</figure>
-			</div>
+		<div className="space-y-9">
+			<Summary model={model} />
+			<Cups model={model} index={index} />
 		</div>
-	)
-}
-
-function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
-	return (
-		<div className="flex flex-col gap-1 px-4 py-3 bg-[#141214]">
-			<dt className="text-[10px] tracking-[0.12em] uppercase text-white/35">{label}</dt>
-			<dd className="text-2xl leading-none tabular-nums text-white">{value}</dd>
-			{sub && <dd className="text-[10.5px] truncate text-white/35">{sub}</dd>}
-		</div>
-	)
-}
-
-/**
- * Sessions per vintage across the whole log's span: this entity's bars in its liquor over the
- * log's own bars as hairline ghosts, so a cluster of old teas reads at once.
- */
-function VintageStrip({ model, index }: { model: SessionAnalysis; index: RelationIndex }) {
-	const reduce = useReducedMotion() ?? false
-	const { years, counts, all, max } = useMemo(() => {
-		const yearOf = (y: unknown) => {
-			const n = Math.trunc(Number(y))
-			return Number.isFinite(n) && n > 0 ? n : null
-		}
-		const all = new Map<number, number>()
-		for (const s of index.sessions) {
-			const y = yearOf(s.production_year)
-			if (y) all.set(y, (all.get(y) ?? 0) + 1)
-		}
-		const counts = new Map<number, number>()
-		for (const s of model.sessions) {
-			const y = yearOf(s.production_year)
-			if (y) counts.set(y, (counts.get(y) ?? 0) + 1)
-		}
-		const known = [...all.keys()]
-		if (!known.length) return { years: [], counts, all, max: 1 }
-		const lo = Math.min(...known)
-		const hi = Math.max(...known)
-		const years = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i)
-		return { years, counts, all, max: Math.max(1, ...all.values()) }
-	}, [index.sessions, model.sessions])
-
-	if (years.length < 2) return null
-	const H = 36
-
-	return (
-		<div className="space-y-1.5" aria-label="Sessions by vintage">
-			<div className="flex items-end gap-[2px]" style={{ height: H }}>
-				{years.map((y, i) => {
-					const n = counts.get(y) ?? 0
-					const ghost = all.get(y) ?? 0
-					return (
-						<div
-							key={y}
-							className="relative flex-1 h-full"
-							title={`${y}: ${n} of ${ghost} ${ghost === 1 ? "session" : "sessions"}`}
-						>
-							{ghost > 0 && (
-								<span
-									aria-hidden
-									className="absolute inset-x-0 bottom-0 rounded-[1px] bg-white/[0.06]"
-									style={{ height: `${(ghost / max) * 100}%` }}
-								/>
-							)}
-							{n > 0 && (
-								<motion.span
-									aria-hidden
-									className="absolute inset-x-0 bottom-0 origin-bottom rounded-[1px]"
-									style={{
-										height: `${Math.max(14, (n / max) * 100)}%`,
-										backgroundColor: model.accentText,
-									}}
-									initial={reduce ? { opacity: 0 } : { scaleY: 0 }}
-									animate={reduce ? { opacity: 1 } : { scaleY: 1 }}
-									transition={
-										reduce
-											? { duration: 0.2 }
-											: { type: "spring", stiffness: 520, damping: 38, delay: 0.2 + i * 0.012 }
-									}
-								/>
-							)}
-						</div>
-					)
-				})}
-			</div>
-			<div className="flex justify-between text-[10px] tabular-nums text-white/30">
-				<span>{years[0]}</span>
-				<span className="text-white/20">vintage</span>
-				<span>{years[years.length - 1]}</span>
-			</div>
-		</div>
-	)
-}
-
-/** One swatch per session, oldest vintage first; each opens its session. */
-function LiquorTimeline({ model }: { model: SessionAnalysis }) {
-	const reduce = useReducedMotion() ?? false
-	const ordered = useMemo(() => byVintage(model.sessions), [model.sessions])
-	return (
-		<ol className="flex h-5 gap-[3px]" aria-label="Liquor of each session, oldest vintage first">
-			{ordered.map((s, i) => (
-				<motion.li
-					key={s._slug}
-					className="flex-1 min-w-[6px] max-w-12"
-					initial={reduce ? { opacity: 0 } : { opacity: 0, scaleY: 0.2 }}
-					animate={{ opacity: 1, scaleY: 1 }}
-					transition={
-						reduce
-							? { duration: 0.2 }
-							: { type: "spring", stiffness: 520, damping: 34, delay: 0.3 + i * 0.018 }
-					}
-				>
-					<Link
-						href={buildLink(s)}
-						title={`${s.production_year ? `${Math.trunc(Number(s.production_year))} ` : ""}${
-							s.title
-						}`}
-						className="block h-full rounded-[2px] ring-1 ring-inset ring-black/25 outline-none transition-transform duration-150 hover:-translate-y-0.5 focus-visible:ring-white/60"
-						style={{ backgroundColor: sessionColor(s) }}
-					>
-						<span className="sr-only">{s.title}</span>
-					</Link>
-				</motion.li>
-			))}
-		</ol>
 	)
 }
 
 // ---------------------------------------------------------------------------
+// The sentence
+// ---------------------------------------------------------------------------
 
-/** Per-axis difference of the mean of start and finish, largest first. */
-function axisDeltas(
-	own: SessionFlavorAxes | null,
-	ref: SessionFlavorAxes | null
-): { axis: FlavorAxis; delta: number }[] {
-	if (!own || !ref) return []
-	const mid = (f: SessionFlavorAxes, a: FlavorAxis) => flavorMidpoint(f, a)
-	return FLAVOR_AXES.map((axis) => ({ axis, delta: mid(own, axis) - mid(ref, axis) }))
-		.filter((d) => Math.abs(d.delta) >= 0.3)
-		.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+function Summary({ model }: { model: SessionAnalysis }) {
+	const { stats, reference, sessions } = model
+	const poured = useMemo(() => pouredColor(sessions), [sessions])
+	const { more, less } = useMemo(
+		() => leans(stats.centroid, reference.stats.centroid),
+		[stats.centroid, reference.stats.centroid]
+	)
+	const one = stats.count === 1
+	const rated = stats.avgRating != null ? Math.round(stats.avgRating * 10) / 10 : null
+	const against =
+		rated != null && reference.stats.avgRating != null && reference.stats.count > stats.count
+			? comparison(rated - reference.stats.avgRating, reference.label)
+			: null
+
+	return (
+		<p className="max-w-[46ch] text-[19px] leading-[1.5] text-white/60 text-pretty @xl/editor:text-[22px] [&_b]:font-normal [&_b]:text-white">
+			<b>
+				{one ? "One session" : `${stats.count} sessions`}
+			</b>
+			{stats.years && (
+				<>
+					{one || stats.years[0] === stats.years[1] ? ", of leaf from " : ", of leaf from "}
+					<b>
+						{stats.years[0] === stats.years[1]
+							? stats.years[0]
+							: `${stats.years[0]} to ${stats.years[1]}`}
+					</b>
+				</>
+			)}
+			{rated != null && (
+				<>
+					{one ? ", scoring " : ", averaging "}
+					<b>{formatRating(rated)}</b>
+					{against && ` (${against})`}
+				</>
+			)}
+			.
+			{poured && (
+				<>
+					{" "}
+					{one ? "It pours " : "Together they pour "}
+					<b className="whitespace-nowrap">
+						{liquorName(poured)}
+						<span
+							aria-hidden
+							className="inline-block ml-[0.35em] size-[0.72em] rounded-full align-[-0.04em] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18),inset_0_-0.12em_0.2em_rgb(0_0_0/0.3)]"
+							style={{ backgroundColor: poured }}
+						/>
+					</b>
+					.
+				</>
+			)}
+			{(more.length > 0 || less.length > 0) && (
+				<>
+					{" "}
+					Next to {reference.label} there’s{" "}
+					{more.length > 0 && (
+						<>
+							more <b>{sentence(more)}</b>
+						</>
+					)}
+					{more.length > 0 && less.length > 0 && " and "}
+					{less.length > 0 && (
+						<>
+							less <b>{sentence(less)}</b>
+						</>
+					)}
+					.
+				</>
+			)}
+		</p>
+	)
 }
 
-function signed(n: number): string {
-	const r = Math.round(n * 10) / 10
-	if (Math.abs(r) < 0.05) return "±0"
-	return `${r > 0 ? "+" : "−"}${Math.abs(r).toFixed(1).replace(/\.0$/, "")}`
+function comparison(diff: number, label: string): string {
+	const by = Math.abs(diff)
+	if (by < 0.25) return `level with ${label}`
+	const amount =
+		by < 0.75 ? "half a point" : by < 1.25 ? "a point" : `${Math.round(by)} points`
+	return `${amount} ${diff > 0 ? "above" : "below"} ${label}`
 }
 
-function short(text: string, max = 22): string {
-	return text.length > max ? `${text.slice(0, max - 1)}…` : text
+// ---------------------------------------------------------------------------
+// Every cup, over the years they came from
+// ---------------------------------------------------------------------------
+
+type Focus = { slug: string; year: number | null } | { slug: null; year: number } | null
+
+const yearOf = (s: ExplorerSession) => {
+	const n = Math.trunc(Number(s.production_year))
+	return Number.isFinite(n) && n > 0 ? n : null
+}
+
+function Cups({ model, index }: { model: SessionAnalysis; index: RelationIndex }) {
+	const reduce = useReducedMotion() ?? false
+	const [focus, setFocus] = useState<Focus>(null)
+	const ordered = useMemo(() => byVintage(model.sessions), [model.sessions])
+	const { years, counts, all, max } = useMemo(() => {
+		const tally = (sessions: readonly ExplorerSession[]) => {
+			const out = new Map<number, number>()
+			for (const s of sessions) {
+				const y = yearOf(s)
+				if (y) out.set(y, (out.get(y) ?? 0) + 1)
+			}
+			return out
+		}
+		const all = tally(index.sessions)
+		const known = [...all.keys()]
+		const lo = Math.min(...known)
+		const hi = Math.max(...known)
+		return {
+			years: known.length ? Array.from({ length: hi - lo + 1 }, (_, i) => lo + i) : [],
+			counts: tally(model.sessions),
+			all,
+			max: Math.max(1, ...all.values()),
+		}
+	}, [index.sessions, model.sessions])
+
+	const lit = focus?.slug ? ordered.find((s) => s._slug === focus.slug) ?? null : null
+	const inFocus = (s: ExplorerSession) =>
+		!focus || (focus.slug ? focus.slug === s._slug : focus.year === yearOf(s))
+
+	return (
+		<div onPointerLeave={() => setFocus(null)}>
+			<ol className="flex h-7 gap-[3px]" aria-label="Every cup, oldest vintage first">
+				{ordered.map((s, i) => {
+					const liquor = getLiquorColor(s._slug)
+					return (
+						<motion.li
+							key={s._slug}
+							className="flex-1 min-w-[6px] max-w-14 origin-bottom"
+							initial={reduce ? { opacity: 0 } : { opacity: 0, scaleY: 0 }}
+							animate={{ opacity: 1, scaleY: 1 }}
+							transition={
+								reduce
+									? { duration: 0.2 }
+									: { type: "spring", stiffness: 420, damping: 34, delay: 0.1 + i * 0.014 }
+							}
+						>
+							<Link
+								href={buildLink(s)}
+								aria-label={`${yearOf(s) ?? ""} ${s.title}`.trim()}
+								onPointerEnter={() => setFocus({ slug: s._slug, year: yearOf(s) })}
+								onFocus={() => setFocus({ slug: s._slug, year: yearOf(s) })}
+								onBlur={() => setFocus(null)}
+								className={cn(
+									"block h-full rounded-[3px] outline-none transition-[opacity,transform] duration-200 ease-out",
+									"focus-visible:ring-1 focus-visible:ring-white",
+									liquor.measured
+										? "shadow-[inset_0_1px_0_rgb(255_255_255/0.22),inset_0_-6px_8px_-4px_rgb(0_0_0/0.35)]"
+										: // no cup photo, so no color to claim: an empty cup
+										  "ring-1 ring-inset ring-white/[0.14] bg-[repeating-linear-gradient(135deg,rgb(255_242_202/0.13)_0_1px,transparent_1px_4px)]",
+									!inFocus(s) && "opacity-30",
+									focus && inFocus(s) && "-translate-y-[3px]"
+								)}
+								style={liquor.measured ? { backgroundColor: liquor.hex } : undefined}
+							/>
+						</motion.li>
+					)
+				})}
+			</ol>
+
+			{years.length > 1 && (
+				<div aria-hidden className="flex items-start gap-[2px] h-9 mt-3">
+					{years.map((y) => {
+						const n = counts.get(y) ?? 0
+						const ghost = all.get(y) ?? 0
+						const on = !focus || focus.year === y
+						return (
+							<div
+								key={y}
+								className="relative flex-1 h-full"
+								onPointerEnter={() => n > 0 && setFocus({ slug: null, year: y })}
+							>
+								<span
+									className="absolute inset-x-0 top-0 rounded-[1px] bg-white/[0.07]"
+									style={{ height: ghost ? `${(ghost / max) * 100}%` : 1 }}
+								/>
+								{n > 0 && (
+									<span
+										className="absolute inset-x-0 top-0 rounded-[1px] transition-opacity duration-200"
+										style={{
+											height: `${(n / max) * 100}%`,
+											backgroundColor: model.accentText,
+											opacity: on ? 1 : 0.25,
+										}}
+									/>
+								)}
+							</div>
+						)
+					})}
+				</div>
+			)}
+
+			{/* the readout: the span at rest, the cup or year under the pointer otherwise */}
+			<div aria-live="off" className="relative h-5 mt-2 text-xs text-white/60">
+				<AnimatePresence initial={false}>
+					<motion.p
+						key={lit ? lit._slug : focus?.year ?? "rest"}
+						className="absolute inset-0 flex items-baseline justify-between gap-4 whitespace-nowrap"
+						initial={{ opacity: 0 }}
+						animate={{ opacity: 1 }}
+						exit={{ opacity: 0 }}
+						transition={{ duration: 0.12 }}
+					>
+						{lit ? (
+							<>
+								<span className="truncate text-white/90">
+									<span className="mr-2 tabular-nums text-white/60">{yearOf(lit) ?? "undated"}</span>
+									{lit.title}
+								</span>
+								<span className="shrink-0">
+									{getLiquorColor(lit._slug).measured
+										? liquorName(getLiquorColor(lit._slug).hex)
+										: "no photo of the cup"}
+									{isRated(lit.rating) && (
+										<span className="ml-3 tabular-nums text-white/90">{Math.round(lit.rating)}</span>
+									)}
+								</span>
+							</>
+						) : focus?.year ? (
+							<span className="text-white/90">
+								<span className="mr-2 tabular-nums text-white/60">{focus.year}</span>
+								{counts.get(focus.year)} of the {all.get(focus.year)} in the log
+							</span>
+						) : (
+							<>
+								<span className="tabular-nums">{years[0]}</span>
+								<span className="tabular-nums">{years[years.length - 1]}</span>
+							</>
+						)}
+					</motion.p>
+				</AnimatePresence>
+			</div>
+		</div>
+	)
 }

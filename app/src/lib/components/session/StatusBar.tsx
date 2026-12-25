@@ -15,7 +15,8 @@ import {
 	sessionAtom,
 	steepsAtom,
 } from "@/lib/store/sessionAtom"
-import { formatSeconds, formatTemp, ratio } from "@/lib/steeps"
+import { liquorName } from "@/lib/liquorName"
+import { formatAmount, formatSeconds, formatTemp, ratio } from "@/lib/steeps"
 import { vintageAgeYears } from "@/lib/age"
 import { cn } from "@/lib/utils/cn"
 import { usePlatform } from "@/lib/utils/usePlatform"
@@ -27,12 +28,12 @@ import { requestSteepAtom } from "./readingState"
 const PHASE_TICKS = 5
 
 /**
- * VS Code-style status bar fixed to the bottom of the viewport on session pages.
+ * The session's status bar, fixed to the bottom of the viewport on session pages.
  * Height is var(--statusbar-h) (28px while [data-statusbar-layout] is in the DOM); the
  * Explorer, Properties panel and main content already inset themselves by that var.
  *
  * Left:  [liquor block: active steep · planned time] [brewing: °C / °F · g / ml · ratio] [∪ vessel]
- * Right: [vintage age] [session date] [flavor phase start ▸▸▸ finish] [liquor swatch + hex] [⌘K]
+ * Right: [vintage age] [session date] [flavor phase start ▸▸▸ finish] [liquor swatch + name] [⌘K]
  */
 export default function StatusBar() {
 	const session = useAtomValue(sessionAtom)
@@ -67,7 +68,7 @@ export default function StatusBar() {
 	const brewParts = [
 		temp && `${temp.c}°C / ${temp.f}°F`,
 		(grams || ml) &&
-			[grams && `${trimNum(grams)}g`, ml && `${trimNum(ml)}ml`].filter(Boolean).join(" / "),
+			[grams && `${formatAmount(grams)}g`, ml && `${formatAmount(ml)}ml`].filter(Boolean).join(" / "),
 		leafRatio,
 		!vessel && vesselNote,
 	].filter(Boolean) as string[]
@@ -76,7 +77,7 @@ export default function StatusBar() {
 		<footer
 			className={cn(
 				"fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-between h-[var(--statusbar-h)]",
-				"surface-bar font-fira-code text-[11px] leading-none text-white/55",
+				"surface-bar font-fira-code text-[11px] leading-none text-white/65",
 				"overflow-hidden"
 			)}
 			aria-label="Session status"
@@ -92,7 +93,7 @@ export default function StatusBar() {
 						transition={{ type: "spring", stiffness: 420, damping: 34 }}
 					>
 						<div className="flex items-stretch min-w-0 overflow-hidden">
-							{/* liquor block: the debugger-mode corner of an IDE, tinted with this tea */}
+							{/* the steep you're reading, on this tea's own color */}
 							<Segment
 								as="button"
 								title={steeps.length ? "Next steep  ( ] )" : "No steeps for this session"}
@@ -102,7 +103,7 @@ export default function StatusBar() {
 							>
 								<SteepIcon />
 								{activeSteep == null ? (
-									<span>steep —</span>
+									<span>{total > 0 ? `${total} ${total === 1 ? "steep" : "steeps"}` : "no steeps logged"}</span>
 								) : activeSteep.n === 0 ? (
 									<span>rinse</span>
 								) : (
@@ -126,8 +127,8 @@ export default function StatusBar() {
 							<BrewChip />
 
 							{brewParts.length > 0 && (
-								<Segment title="Brewing parameters" className="min-w-0">
-									<span className="truncate">
+								<Segment title="Brewing parameters" className="hidden min-w-0 sm:flex">
+									<span className="truncate tabular-nums">
 										{brewParts.map((part, i) => (
 											<span key={i}>
 												{i > 0 && <Sep />}
@@ -141,14 +142,14 @@ export default function StatusBar() {
 							{vessel && (
 								<Segment
 									title={vesselNote ? `Brewed in: ${vesselNote}` : "Vessel"}
-									className="min-w-0 pl-1.5"
+									className="hidden min-w-0 pl-1.5 md:flex"
 								>
 									<EntityRef
 										kind="vessel"
 										slug={vessel._slug}
 										label={vessel.title}
 										variant="crumb"
-										className="text-[11px] text-white/55"
+										className="text-[11px] text-white/65"
 										recordingKey="statusbar-vessel"
 									/>
 								</Segment>
@@ -158,7 +159,7 @@ export default function StatusBar() {
 						<div className="flex items-stretch shrink-0">
 							{age != null && (
 								<Segment title={`Vintage ${session.production_year}`} className="hidden md:flex">
-									aged {formatAge(age)}
+									{formatAge(age)} old now
 								</Segment>
 							)}
 							{date && (
@@ -172,7 +173,7 @@ export default function StatusBar() {
 								as="button"
 								title="Command bar"
 								onClick={() => openCommandBar({})}
-								className="hidden md:flex pr-3 text-white/35"
+								className="hidden md:flex pr-3 text-white/50"
 							>
 								<kbd className="font-fira-code">{isMac ? "⌘K" : "Ctrl K"}</kbd>
 							</Segment>
@@ -215,7 +216,7 @@ function Segment({
 		)
 	}
 	return (
-		<div className={cn(base, "hover:bg-white/[0.03] hover:text-white/75")} title={title}>
+		<div className={cn(base, "hover:bg-white/[0.03] hover:text-white/95")} title={title}>
 			{children}
 		</div>
 	)
@@ -255,15 +256,15 @@ function PhaseSegment() {
 			aria-valuemax={100}
 			aria-valuenow={Math.round(phase * 100)}
 			title={`Flavor phase ${Math.round(phase * 100)}% · driven by ${source}`}
-			className="relative hidden md:flex items-center gap-1.5 px-2.5 whitespace-nowrap transition-colors duration-150 hover:bg-white/[0.03] hover:text-white/75"
+			className="relative hidden md:flex items-center gap-1.5 px-2.5 whitespace-nowrap transition-colors duration-150 hover:bg-white/[0.03] hover:text-white/95"
 		>
-			<span className="text-white/40">start</span>
+			<span className="text-white/60">start</span>
 			<span className="flex" aria-hidden>
 				{Array.from({ length: PHASE_TICKS }, (_, i) => (
 					<PhaseTick key={i} i={i} />
 				))}
 			</span>
-			<span className="text-white/40">finish</span>
+			<span className="text-white/60">finish</span>
 		</div>
 	)
 }
@@ -288,11 +289,11 @@ function LiquorSegment({ hex, measured }: { hex: string; measured: boolean }) {
 	}, [copied])
 	return (
 		<Segment
-			as="button"
+			as={measured ? "button" : "div"}
 			title={
 				measured
-					? "Liquor color, measured from the cup photo · click to copy"
-					: "Liquor color (no cup photo; amber fallback) · click to copy"
+					? `Liquor color, measured from the cup photo: ${hex}. Click to copy.`
+					: "No photo of this cup, so its color was never measured"
 			}
 			onClick={() => {
 				navigator.clipboard?.writeText(hex).then(
@@ -304,19 +305,23 @@ function LiquorSegment({ hex, measured }: { hex: string; measured: boolean }) {
 			<span
 				aria-hidden
 				className="size-2.5 rounded-[3px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] transition-colors duration-500"
-				style={{ backgroundColor: hex }}
+				style={
+					measured
+						? { backgroundColor: hex }
+						: { backgroundImage: "repeating-linear-gradient(135deg, rgb(255 255 255 / 0.35) 0 1px, transparent 1px 3px)" }
+				}
 			/>
 			<span className="relative inline-grid overflow-hidden">
 				<AnimatePresence initial={false} mode="popLayout">
 					<motion.span
-						key={copied ? "copied" : hex}
+						key={copied ? "copied" : measured ? hex : "none"}
 						initial={{ y: "100%", opacity: 0 }}
 						animate={{ y: "0%", opacity: 1 }}
 						exit={{ y: "-100%", opacity: 0 }}
 						transition={{ type: "spring", stiffness: 480, damping: 36, mass: 0.6 }}
-						className={cn(!copied && "uppercase", !copied && !measured && "italic")}
+						className={cn(!copied && !measured && "text-white/60")}
 					>
-						{copied ? "copied" : hex}
+						{copied ? `copied ${hex}` : measured ? liquorName(hex) : "color not measured"}
 					</motion.span>
 				</AnimatePresence>
 			</span>
@@ -326,13 +331,9 @@ function LiquorSegment({ hex, measured }: { hex: string; measured: boolean }) {
 
 // ---------------------------------------------------------------------------
 
-function trimNum(n: number): string {
-	return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, "")
-}
-
 function formatAge(years: number): string {
-	if (years < 1) return `${Math.max(1, Math.round(years * 12))}mo`
-	return `${Math.floor(years)}y`
+	if (years < 1) return `${Math.max(1, Math.round(years * 12))} mo`
+	return `${Math.floor(years)} yrs`
 }
 
 /** "2022-07-06" from an ISO timestamp (date part as logged, no timezone drift). */

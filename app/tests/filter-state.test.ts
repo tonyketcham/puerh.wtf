@@ -90,7 +90,7 @@ test("client navigation keeps the live filters and mirrors them onto the new pat
 	await page.goto("/styles/?years=2018")
 	await expect(earliest(page)).toHaveAttribute("aria-valuenow", "2018")
 	await page.evaluate(() => Object.assign(window, { filterDocument: "same document" }))
-	await page.getByRole("tab", { name: "Vendors", exact: true }).click()
+	await page.locator("#explorer-spine-vendors").click()
 	await page.locator('[data-recording-key="explorer-vendors-index"]').click()
 	await expect(page).toHaveURL(/\/vendors\/?(?:\?|$)/)
 	await expect(earliest(page)).toHaveAttribute("aria-valuenow", "2018")

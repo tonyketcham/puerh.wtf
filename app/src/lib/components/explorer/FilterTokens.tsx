@@ -60,13 +60,13 @@ function FilterTokens({ tokens, onClearAll }: FilterTokensProps) {
 											style={{ background: token.color }}
 										/>
 									)}
-									<span className="text-white/35 shrink-0">{token.kind}</span>
+									<span className="text-white/50 shrink-0">{token.kind}</span>
 									<span className="truncate">{token.label}</span>
 									<button
 										type="button"
 										onClick={token.onRemove}
 										aria-label={`Remove filter ${token.kind}: ${token.label}`}
-										className="grid rounded size-5 place-items-center shrink-0 text-white/40 hover:text-white hover:bg-white/10 outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+										className="grid rounded size-5 place-items-center shrink-0 text-white/60 hover:text-white hover:bg-white/10 outline-none focus-visible:ring-1 focus-visible:ring-white/40"
 									>
 										<CloseIcon size={11} strokeWidth={2.25} />
 									</button>
@@ -84,7 +84,7 @@ function FilterTokens({ tokens, onClearAll }: FilterTokensProps) {
 									<button
 										type="button"
 										onClick={onClearAll}
-										className="h-6 px-1.5 text-[11px] rounded-md text-white/40 hover:text-white hover:bg-white/[0.06] outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+										className="h-6 px-1.5 text-[11px] rounded-md text-white/60 hover:text-white hover:bg-white/[0.06] outline-none focus-visible:ring-1 focus-visible:ring-white/40"
 									>
 										clear all
 									</button>

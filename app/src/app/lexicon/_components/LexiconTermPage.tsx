@@ -16,7 +16,7 @@ import RelatedGroup, { type RelatedGroupData } from "@/lib/components/entity/pag
 import SessionsList from "@/lib/components/entity/page/SessionsList"
 import { useMorphClick } from "@/lib/components/entity/page/viewTransition"
 import { NoteStageIcon } from "@/lib/components/icons/TeaIcons"
-import { ENTITY_META, type EntityKind } from "@/lib/entities"
+import type { EntityKind } from "@/lib/entities"
 import { replaceFilters } from "@/lib/store/filterState"
 import { useFilterActive } from "@/lib/store/useFilterActive"
 import {
@@ -37,6 +37,7 @@ import { descriptorAtom } from "@/lib/store/sessionAtom"
 import type { NoteStage } from "@/lib/types/session"
 import { buildLink } from "@/lib/utils/BuildLinkToGivenCollectionNode"
 import { cn } from "@/lib/utils"
+import { sentence } from "@/lib/utils/sentence"
 import LexiconWord from "@/lib/components/lexicon/LexiconWord"
 import type { WordModel } from "@/lib/components/lexicon/model"
 import { useLexiconWord } from "./useLexiconWord"
@@ -48,7 +49,7 @@ const SPRING = { type: "spring", stiffness: 520, damping: 38 } as const
  * A word's page, /lexicon/[term] (plan §2.2 "Flavor descriptor" (c)), on the entity page
  * template (§3.2), "Go to Definition" for a tasting-note word:
  *
- *   lexicon › Cr cream › honey .................... [‘ honey.descriptor] [refs] [filter]
+ *   lexicon › Cr cream › honey .................... [Highlight] [Filter Explorer]
  *   HONEY (Rock 3D, poured with the liquors of every session that says it)
  *   cream · 13 sessions list it · mostly the taste
  *   [ element tile | where in the session it's said | where it's tasted ]
@@ -71,7 +72,7 @@ export default function LexiconTermPage({
 	const { index, lexicon, entry, model } = useLexiconWord(slug)
 	const stops = useMemo(() => (model ? liquorStops(model.sessions) : []), [model])
 
-	if (!entry || !model) return <p className="text-sm text-white/45">{"// no such word"}</p>
+	if (!entry || !model) return <p className="text-sm text-white/60">{"no such word"}</p>
 	const title = `‘${entry.term}’`
 
 	return (
@@ -83,7 +84,7 @@ export default function LexiconTermPage({
 			style={{ "--entity-accent": model.accentText } as CSSProperties}
 		>
 			<header className="space-y-4">
-				<Crumbs entry={entry} model={model} />
+				<Crumbs entry={entry} />
 
 				<EntityTitle
 					kind="descriptor"
@@ -93,13 +94,13 @@ export default function LexiconTermPage({
 					recordingKey="entity-title"
 				/>
 
-				<Subtitle entry={entry} />
+				<Subtitle entry={entry} mentioned={model.stats.count} />
 			</header>
 
 			<div className="space-y-14">
-				<WordHero entry={entry} model={model} lexicon={lexicon} points={points} />
+				<WordHero entry={entry} model={model} points={points} />
 
-				<Section id="glance" label="At a glance" recordingKey="entity-at-a-glance">
+				<Section id="glance" label="In short" recordingKey="entity-at-a-glance">
 					<AtAGlance model={model} index={index} title={title} />
 				</Section>
 
@@ -107,7 +108,6 @@ export default function LexiconTermPage({
 					id="mentions"
 					label="In their words"
 					count={model.sessions.length || undefined}
-					aside={<span className="text-[11px] text-white/25">every mention, in context</span>}
 					recordingKey="lexicon-mentions"
 				>
 					<Mentions model={model} entry={entry} />
@@ -117,7 +117,6 @@ export default function LexiconTermPage({
 					id="sessions"
 					label="Sessions"
 					count={model.sessions.length || undefined}
-					aside={<span className="text-[11px] text-white/25">find all references</span>}
 					recordingKey="entity-sessions"
 				>
 					<SessionsList sessions={model.sessions} index={index} title={title} cards={cards} />
@@ -135,8 +134,8 @@ export default function LexiconTermPage({
 // Header
 // ---------------------------------------------------------------------------
 
-/** `lexicon › Cr cream › honey` ............... `‘ honey.descriptor` [refs] [filter] */
-function Crumbs({ entry, model }: { entry: LexiconEntry; model: WordModel }) {
+/** `lexicon › Cr cream › honey` ............... [Highlight] [Filter Explorer] */
+function Crumbs({ entry }: { entry: LexiconEntry }) {
 	const rootMorph = useMorphClick("descriptor", "_index", "/lexicon/")
 	const meta = LEXICON_GROUP_META[entry.group]
 	const sep = (
@@ -151,7 +150,7 @@ function Crumbs({ entry, model }: { entry: LexiconEntry; model: WordModel }) {
 							href="/lexicon/"
 							// the crumb grows into the index's title
 							onClick={rootMorph}
-							className="rounded-sm outline-none text-white/40 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
+							className="rounded-sm outline-none text-white/60 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
 						>
 							lexicon
 						</Link>
@@ -160,11 +159,8 @@ function Crumbs({ entry, model }: { entry: LexiconEntry; model: WordModel }) {
 						{sep}
 						<Link
 							href={lexiconGroupHref(entry.group)}
-							className="inline-flex items-center gap-1.5 rounded-sm outline-none text-white/55 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
+							className="inline-flex items-center gap-1.5 rounded-sm outline-none text-white/65 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
 						>
-							<span aria-hidden className="font-rock-3d text-[13px] leading-none text-white/70">
-								{meta.symbol}
-							</span>
 							{meta.label}
 						</Link>
 					</li>
@@ -174,13 +170,13 @@ function Crumbs({ entry, model }: { entry: LexiconEntry; model: WordModel }) {
 					</li>
 				</ol>
 			</nav>
-			<FileTab entry={entry} model={model} />
+			<WordActions entry={entry} />
 		</div>
 	)
 }
 
-/** The editor tab, `‘ honey.descriptor`, with find references and the Explorer filter. */
-function FileTab({ entry, model }: { entry: LexiconEntry; model: WordModel }) {
+/** Highlight the word everywhere it is said, or narrow the Explorer to it. */
+function WordActions({ entry }: { entry: LexiconEntry }) {
 	const [descriptor, setDescriptor] = useAtom(descriptorAtom)
 	const target = { kind: "descriptor" as const, key: entry.term }
 	const filter = peekFilter(target)
@@ -188,16 +184,6 @@ function FileTab({ entry, model }: { entry: LexiconEntry; model: WordModel }) {
 	const pinned = !!descriptor?.pinned && entry.spellings.includes(descriptor.term)
 	return (
 		<div className="flex items-center gap-1.5 shrink-0">
-			<span
-				className="inline-flex items-center h-6 gap-1.5 px-2 text-[11px] rounded-t-[5px] border-b-2 bg-white/[0.03] text-white/70"
-				style={{ borderBottomColor: model.accentText }}
-				title="This page, named like a file"
-			>
-				<span aria-hidden style={{ color: model.accentText }}>
-					‘
-				</span>
-				{entry.slug}.descriptor
-			</span>
 			<button
 				type="button"
 				aria-pressed={pinned}
@@ -210,7 +196,7 @@ function FileTab({ entry, model }: { entry: LexiconEntry; model: WordModel }) {
 				className={tabButton(pinned)}
 			>
 				<Crosshair size={11} strokeWidth={2} aria-hidden />
-				refs
+				{pinned ? "Highlighted" : "Highlight"}
 			</button>
 			{filter && (
 				<button
@@ -223,7 +209,7 @@ function FileTab({ entry, model }: { entry: LexiconEntry; model: WordModel }) {
 					className={tabButton(filtered)}
 				>
 					<Filter size={11} strokeWidth={2} aria-hidden />
-					{filtered ? "filtered" : "filter"}
+					{filtered ? "Only these in the Explorer" : "Filter Explorer"}
 				</button>
 			)}
 		</div>
@@ -232,43 +218,25 @@ function FileTab({ entry, model }: { entry: LexiconEntry; model: WordModel }) {
 
 const tabButton = (active: boolean) =>
 	cn(
-		"inline-flex items-center h-6 gap-1 px-1.5 text-[11px] rounded-[5px] outline-none ring-1 ring-inset transition-colors",
-		"focus-visible:ring-white/50",
+		"inline-flex items-center h-7 gap-1.5 px-2.5 text-xs rounded-full outline-none shrink-0 transition-colors",
+		"focus-visible:ring-1 focus-visible:ring-white/60",
 		active
-			? "text-white ring-white/30 bg-white/[0.08]"
-			: "text-white/45 ring-white/[0.08] hover:text-white hover:bg-white/[0.05]"
+			? "text-[#121012] bg-[#fff2ca]"
+			: "text-white/65 bg-white/[0.05] hover:text-white hover:bg-white/[0.09]"
 	)
 
-/** `cream · 13 sessions list it · mostly the taste · also ‘plums’` */
-function Subtitle({ entry }: { entry: LexiconEntry }) {
+/** Listed in 13 sessions, mostly in the taste. Mentioned in 2 more. Also written ‘plums’. */
+function Subtitle({ entry, mentioned }: { entry: LexiconEntry; mentioned: number }) {
 	const peak = peakStage(entry)
-	const parts: ReactNode[] = [
-		LEXICON_GROUP_META[entry.group].label,
-		`${entry.listed.length} sessions list it`,
-	]
-	if (peak) parts.push(`mostly the ${NOTE_STAGE_META[peak].title.toLowerCase()}`)
-	if (entry.spellings.length > 1)
-		parts.push(
-			<span>
-				also{" "}
-				{entry.spellings
-					.filter((sp) => sp !== entry.term)
-					.map((sp) => `‘${sp}’`)
-					.join(", ")}
-			</span>
-		)
+	const n = entry.listed.length
+	const more = mentioned - n
+	const also = entry.spellings.filter((sp) => sp !== entry.term).map((sp) => `‘${sp}’`)
 	return (
-		<p className="flex flex-wrap items-center text-sm gap-x-2 gap-y-1 text-white/45">
-			{parts.map((p, i) => (
-				<span key={i} className="inline-flex items-center gap-2">
-					{i > 0 && (
-						<span aria-hidden className="text-white/20">
-							·
-						</span>
-					)}
-					{p}
-				</span>
-			))}
+		<p className="max-w-[52ch] text-[17px] leading-relaxed text-white/65 text-pretty">
+			{`Listed in ${n} ${n === 1 ? "session" : "sessions"}`}
+			{peak && `, mostly in the ${NOTE_STAGE_META[peak].title.toLowerCase()}`}.
+			{more > 0 && ` It turns up in the prose of ${more} more.`}
+			{also.length > 0 && ` Also written ${sentence(also)}.`}
 		</p>
 	)
 }
@@ -280,63 +248,23 @@ function Subtitle({ entry }: { entry: LexiconEntry }) {
 function WordHero({
 	entry,
 	model,
-	lexicon,
 	points,
 }: {
 	entry: LexiconEntry
 	model: WordModel
-	lexicon: Lexicon
 	points: DotMapPoint[]
 }) {
 	const reduce = useReducedMotion() ?? false
-	const meta = LEXICON_GROUP_META[entry.group]
-	const rank = lexicon.paged.indexOf(entry) + 1
 	const accent = model.accentText
 	const peak = peakStage(entry)
 	const max = Math.max(1, ...NOTE_STAGES.map((s) => entry.stages[s]))
 
 	return (
-		<div className="grid overflow-hidden rounded-lg ring-1 ring-inset ring-white/[0.07] sm:grid-cols-[9rem_minmax(0,1fr)] xl:grid-cols-[9rem_minmax(0,1.25fr)_minmax(0,1fr)]">
-			{/* the word as an element of its group */}
-			<div className="relative p-3 border-b sm:border-b-0 sm:border-r border-white/[0.06]">
-				<motion.div
-					className="relative flex flex-col h-full min-h-36 p-2.5 rounded-[6px]"
-					style={{
-						boxShadow: `inset 0 0 0 1px ${accent}55`,
-						background: `linear-gradient(160deg, ${accent}1f, transparent 70%)`,
-					}}
-					initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
-					animate={{ opacity: 1, scale: 1 }}
-					transition={reduce ? { duration: 0.2 } : { ...SPRING, delay: 0.15 }}
-					title={`№ ${rank} of ${lexicon.paged.length} by sessions · ${meta.label}`}
-				>
-					<span className="flex items-start justify-between text-[10px] leading-none tabular-nums text-white/45">
-						<span>{rank}</span>
-						<span>{model.stats.count}</span>
-					</span>
-					<span className="flex-1 grid place-items-center font-rock-3d text-[44px] leading-none text-white">
-						{meta.symbol}
-					</span>
-					<span
-						className="text-[10px] leading-tight text-center truncate"
-						style={{ color: accent }}
-					>
-						{entry.term}
-					</span>
-					<span className="text-[9px] leading-tight text-center text-white/35">{meta.label}</span>
-				</motion.div>
-			</div>
-
+		<div className="grid overflow-hidden rounded-lg ring-1 ring-inset ring-white/[0.07] @2xl/editor:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
 			{/* where in the session it's said */}
 			<div className="px-5 pt-4 pb-3 space-y-3">
-				<p className="text-[10.5px] text-white/40">
-					{"// where in the session it's said"}
-					{peak && (
-						<span className="text-white/25">
-							{" · mostly "}
-							{NOTE_STAGE_META[peak].title.toLowerCase()}
-						</span>
-					)}
+				<p className="text-[11px] text-white/60">
+					When it comes up
 				</p>
 				<ol className="grid grid-cols-7 gap-1.5" aria-label="Sessions listing it, by stage">
 					{NOTE_STAGES.map((stage, i) => {
@@ -347,7 +275,7 @@ function WordHero({
 								className="flex flex-col items-center gap-1.5"
 								title={`${NOTE_STAGE_META[stage].title}: ${n} ${n === 1 ? "session" : "sessions"}`}
 							>
-								<span className="text-[10px] leading-none tabular-nums text-white/45">
+								<span className="text-[11px] leading-none tabular-nums text-white/60">
 									{n || ""}
 								</span>
 								<div className="relative w-full h-20 rounded-[3px] bg-white/[0.035] overflow-hidden">
@@ -373,7 +301,7 @@ function WordHero({
 								/>
 								<span
 									aria-hidden
-									className="text-[9px] leading-none text-center text-white/35 truncate max-w-full"
+									className="text-[11px] leading-none text-center text-white/55 truncate max-w-full"
 								>
 									{STAGE_SHORT[stage]}
 								</span>
@@ -385,17 +313,17 @@ function WordHero({
 			</div>
 
 			{/* where it's tasted */}
-			<div className="relative border-t xl:border-t-0 xl:border-l border-white/[0.06] min-h-40 sm:col-span-2 xl:col-span-1">
+			<div className="relative border-t @2xl/editor:border-t-0 @2xl/editor:border-l border-white/[0.06] min-h-40">
 				{points.length ? (
 					<>
 						<DotMap points={points} width={300} height={170} labels={3} accent={accent} />
-						<p className="absolute left-4 top-3 text-[10.5px] text-white/40">{"// tasted in"}</p>
+						<p className="absolute left-4 top-3 text-[11px] text-white/60">Tasted in teas from</p>
 					</>
 				) : (
 					<>
 						<Hatch className="absolute inset-0 w-full h-full" spacing={7} />
-						<p className="absolute left-4 top-3 text-[10.5px] text-white/45">
-							{"// no surveyed gardens"}
+						<p className="absolute left-4 top-3 text-[11px] text-white/60">
+							No mapped gardens
 						</p>
 					</>
 				)}
@@ -434,7 +362,7 @@ function Mentions({ model, entry }: { model: WordModel; entry: LexiconEntry }) {
 				.filter((r) => r.matches.length > 0),
 		[model.sessions, entry]
 	)
-	if (!rows.length) return <p className="text-sm text-white/40">{"// no mentions"}</p>
+	if (!rows.length) return <p className="text-sm text-white/60">No mentions.</p>
 	const shown = open ? rows : rows.slice(0, COLLAPSED_SESSIONS)
 	const more = rows.length - COLLAPSED_SESSIONS
 
@@ -470,11 +398,11 @@ function Mentions({ model, entry }: { model: WordModel; entry: LexiconEntry }) {
 											className="w-1.5 h-3.5 rounded-[2px] shrink-0 ring-1 ring-inset ring-black/20"
 											style={{ backgroundColor: sessionColor(s) }}
 										/>
-										<span className="w-8 tabular-nums shrink-0 text-white/35">{year ?? "—"}</span>
+										<span className="w-8 tabular-nums shrink-0 text-white/50">{year ?? "—"}</span>
 										<span className="min-w-0 truncate text-white/80 group-hover/m:text-white">
 											{s.title}
 										</span>
-										<span className="tabular-nums text-white/25">{matches.length}</span>
+										<span className="tabular-nums text-white/50">{matches.length}</span>
 										<span aria-hidden className="flex-1 h-px bg-white/[0.04]" />
 										{isRated(s.rating) && (
 											<span className="tabular-nums shrink-0 text-white/35">
@@ -488,7 +416,7 @@ function Mentions({ model, entry }: { model: WordModel; entry: LexiconEntry }) {
 												key={`${m.field}:${m.index}`}
 												className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-2 pl-[3.25rem] text-[11.5px] leading-5"
 											>
-												<span className="inline-flex items-center gap-1.5 text-white/35 truncate">
+												<span className="inline-flex items-center gap-1.5 text-white/50 truncate">
 													{m.field === "excerpt" ? (
 														<span aria-hidden className="w-3 text-center">
 															¶
@@ -518,7 +446,7 @@ function Mentions({ model, entry }: { model: WordModel; entry: LexiconEntry }) {
 					type="button"
 					onClick={() => setOpen((o) => !o)}
 					aria-expanded={open}
-					className="h-6 px-1 -ml-1 text-[10px] rounded-[4px] outline-none text-white/35 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
+					className="h-6 px-1 -ml-1 text-[11px] rounded-[4px] outline-none text-white/50 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
 				>
 					{open ? "show fewer" : `+${more} more sessions`}
 				</button>
@@ -541,7 +469,7 @@ function Snippet({ text, index, length }: { text: string; index: number; length:
 		if (sp > index + length) end = sp
 	}
 	return (
-		<span className="min-w-0 truncate text-white/55">
+		<span className="min-w-0 truncate text-white/65">
 			{start > 0 && "…"}
 			{text.slice(start, index)}
 			<mark
@@ -578,7 +506,6 @@ function WordRelated({
 			out.push({
 				key: "words",
 				label: "said with",
-				glyph: "‘",
 				hint: `of ${entry.listed.length} sessions`,
 				total: entry.listed.length,
 				rows: company.map(({ entry: e, shared }) => ({
@@ -620,7 +547,6 @@ function WordRelated({
 				out.push({
 					key: kind,
 					label,
-					glyph: ENTITY_META[kind].glyph,
 					total: model.stats.count,
 					rows,
 				})
@@ -628,7 +554,7 @@ function WordRelated({
 		return out
 	}, [model, entry, index, lexicon])
 
-	if (!groups.length) return <p className="text-sm text-white/40">{"// nothing linked yet"}</p>
+	if (!groups.length) return <p className="text-sm text-white/60">{"nothing linked yet"}</p>
 	return (
 		<div className="grid gap-x-8 gap-y-7 md:grid-cols-2">
 			{groups.map((g, i) => (

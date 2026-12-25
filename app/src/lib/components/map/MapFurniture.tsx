@@ -318,7 +318,7 @@ export function Readout({
 	return (
 		<span
 			ref={ref}
-			className={cn("tabular-nums whitespace-nowrap truncate data-[live]:text-white/60", className)}
+			className={cn("tabular-nums whitespace-nowrap truncate data-[live]:text-white/80", className)}
 		/>
 	)
 }

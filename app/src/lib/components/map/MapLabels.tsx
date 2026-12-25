@@ -74,7 +74,7 @@ export function tierFor(upp: number, viewKm = Infinity, lead = TIER_LEAD): numbe
 const TIER_STAY = 1.3
 /** ...and counts this many ranks more important than a newcomer, in collisions */
 const STAY_BONUS = 1.5
-/** ...and may run this far (px) past the map's edge before it goes */
+/** ...and, while the map moves, may run this far (px) past its edge before it goes */
 const STAY_EDGE = 24
 /** ms a leaving label stays in the DOM: its fade (220 ms, map.css), and a little more */
 const FADE_OUT_MS = 260
@@ -118,6 +118,7 @@ function place(
 		reserved: Rect[]
 		/** what shows now, and on which side */
 		prev: Map<string, Side>
+		moving: boolean
 	}
 ): Placed[] {
 	const viewKm = SHARED.unitsToKm(vw, SHARED.invert(0, vy + vh / 2)[1])
@@ -155,7 +156,7 @@ function place(
 		!taken.some((t) => overlaps(r, t)) &&
 		!obstacles.some((t) => overlaps(r, t))
 	for (const { l, sx, sy, was } of cands) {
-		edge = was ? -STAY_EDGE : 2
+		edge = was && opts.moving ? -STAY_EDGE : 2
 		if (out.length >= cap) break
 		// a country, sea or province is named once per view, whatever anchors it has
 		if (
@@ -315,6 +316,7 @@ export default function MapLabels({
 				obstacles,
 				reserved: reserved?.() ?? [],
 				prev,
+				moving,
 			})
 			const fresh = new Set<string>()
 			const next = placed.filter((p) => {

@@ -157,10 +157,15 @@ export function formatTemp(fahrenheit: number | null | undefined): Temperature |
 }
 
 /** Leaf-to-water ratio, e.g. ratio(5.34, 110) → "1:20.6". Null when either side is missing/zero. */
+/** An amount as it was logged, to the hundredth: 5.55, 5.5, 5. Every g and ml on the site goes through here. */
+export const formatAmount = (n: number) => String(Math.round(n * 100) / 100)
+
+const trimZero = (n: string) => n.replace(/\.0$/, "")
+
 export function ratio(grams: number | null | undefined, ml: number | null | undefined): string | null {
 	if (!grams || !ml || grams <= 0 || ml <= 0) return null
 	const r = ml / grams
-	return `1:${Number.isInteger(r) ? r : r.toFixed(1)}`
+	return `1:${trimZero(r.toFixed(1))}`
 }
 
 /** 8 → "8s", 75 → "1:15", 3600 → "60:00" */

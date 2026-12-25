@@ -38,7 +38,7 @@ export default function DotMap({
 	points: DotMapPoint[]
 	width?: number
 	height?: number
-	/** how many of the biggest points get a `// name` label */
+	/** how many of the biggest points get a name */
 	labels?: number
 	accent?: string
 	className?: string
@@ -53,18 +53,33 @@ export default function DotMap({
 	if (!points.length) return null
 	// biggest first; a label that would sit on one already placed is dropped (hover still shows it)
 	const ranked = [...layout.dots].sort((a, b) => b.p.count - a.p.count)
+	const max = Math.max(1, ...points.map((p) => p.count))
+	const radius = (count: number) => 2.5 + Math.sqrt(count / max) * 7
+	/** 11px Fira Code, per letter */
+	const LETTER = 6.6
+	const endAnchored = (x: number) => x > width * 0.72
+	/** where a name starts: past its own ring, and past any neighbour's it would be printed over */
+	const nameX = (slug: string, x: number, y: number, count: number) => {
+		let at = x + radius(count) + 4
+		if (endAnchored(x)) return x - radius(count) - 6
+		for (const n of [...layout.dots].sort((a, b) => a.x - b.x)) {
+			const nr = radius(n.p.count)
+			if (n.p.slug === slug || Math.abs(n.y - y) > nr + 5) continue
+			if (n.x + nr > at - 4 && n.x - nr < at + LETTER * 2) at = n.x + nr + 4
+		}
+		return at
+	}
 	const labelled = new Set<string>()
 	const boxes: { x0: number; x1: number; y: number }[] = []
 	for (const d of ranked) {
 		if (labelled.size >= labels) break
-		const w = (d.p.title.length + 3) * 5.8
-		const right = d.x > width * 0.72
-		const box = { x0: right ? d.x - w - 12 : d.x, x1: right ? d.x : d.x + w + 12, y: d.y }
-		if (boxes.some((b) => Math.abs(b.y - box.y) < 12 && b.x0 < box.x1 && box.x0 < b.x1)) continue
+		const w = d.p.title.length * LETTER
+		const at = nameX(d.p.slug, d.x, d.y, d.p.count)
+		const box = endAnchored(d.x) ? { x0: at - w, x1: d.x, y: d.y } : { x0: d.x, x1: at + w, y: d.y }
+		if (boxes.some((b) => Math.abs(b.y - box.y) < 13 && b.x0 < box.x1 && box.x0 < b.x1)) continue
 		boxes.push(box)
 		labelled.add(d.p.slug)
 	}
-	const max = Math.max(1, ...points.map((p) => p.count))
 
 	return (
 		<svg
@@ -101,7 +116,7 @@ export default function DotMap({
 			</g>
 
 			{layout.dots.map(({ p, x, y }, i) => {
-				const r = 2.5 + Math.sqrt(p.count / max) * 7
+				const r = radius(p.count)
 				const lit = hover === p.slug
 				const dot = (
 					<g
@@ -117,7 +132,6 @@ export default function DotMap({
 							stroke={p.color || accent}
 							strokeOpacity={lit ? 1 : 0.7}
 							strokeWidth={1}
-							vectorEffect="non-scaling-stroke"
 							style={{ rotate: -90, transformBox: "fill-box", transformOrigin: "center" }}
 							initial={reduce ? { opacity: 0 } : { pathLength: 0, opacity: 0 }}
 							animate={reduce ? { opacity: 1 } : { pathLength: 1, opacity: 1 }}
@@ -134,21 +148,20 @@ export default function DotMap({
 						/>
 						{(labelled.has(p.slug) || lit) && (
 							<motion.text
-								x={x + r + 4}
+								x={nameX(p.slug, x, y, p.count)}
 								y={y}
 								dy="0.35em"
-								fontSize={9.5}
+								fontSize={11}
 								className="font-fira-code"
 								fill="#ffffff"
-								fillOpacity={lit ? 0.9 : 0.45}
+								fillOpacity={lit ? 1 : 0.65}
 								initial={{ opacity: 0 }}
 								animate={{ opacity: 1 }}
 								transition={{ duration: 0.25, delay: reduce || lit ? 0 : 0.5 + i * 0.05 }}
-								textAnchor={x > width * 0.72 ? "end" : "start"}
-								dx={x > width * 0.72 ? -2 * (r + 4) : 0}
+								textAnchor={endAnchored(x) ? "end" : "start"}
 								pointerEvents="none"
 							>
-								{`// ${p.title}`}
+								{p.title}
 							</motion.text>
 						)}
 						<title>{`${p.title} · ${p.count} ${p.count === 1 ? "session" : "sessions"}`}</title>

@@ -12,7 +12,7 @@ import { useMorphClick } from "../page/viewTransition"
 
 /**
  * Index page header: the collection's name in Rock 3D, filled with the liquors of every
- * session it covers (oldest vintage left), over a one-line `// summary`.
+ * session it covers (oldest vintage left), over a sentence about it.
  */
 export function IndexHeader({
 	kind,
@@ -34,7 +34,7 @@ export function IndexHeader({
 		[index.sessions, sessions]
 	)
 	return (
-		<header className="space-y-3">
+		<header className="space-y-4">
 			<EntityTitle
 				kind={kind}
 				slug="_index"
@@ -42,7 +42,7 @@ export function IndexHeader({
 				stops={stops}
 				recordingKey={`${kind}-index-title`}
 			/>
-			<p className="text-sm text-white/45">{summary}</p>
+			<p className="max-w-[52ch] text-[17px] leading-relaxed text-white/65 text-pretty">{summary}</p>
 			{children}
 		</header>
 	)

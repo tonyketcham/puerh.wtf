@@ -1,19 +1,13 @@
 "use client"
 
-import Link from "next/link"
-import { useCallback, useMemo, type ReactNode } from "react"
+import { useCallback, useMemo } from "react"
 import { useAtomValue, useSetAtom } from "jotai"
 import { motion, useReducedMotion, type Variants } from "motion/react"
 import PanelSection from "@/lib/components/containers/PanelSection"
 import PhaseScrubber from "@/lib/components/dataviz/radar/PhaseScrubber"
 import RadarChart, { type RadarCompare } from "@/lib/components/dataviz/radar/RadarChart"
 import { withAlpha } from "@/lib/components/dataviz/radar/geometry"
-import {
-	LEXICON_GROUP_META,
-	lexiconCompanions,
-	lexiconGroupHref,
-	type LexiconEntry,
-} from "@/lib/lexicon"
+import { lexiconCompanions } from "@/lib/lexicon"
 import { flavorPhaseAtom, flavorPhaseMotion, flavorPhaseSourceAtom } from "@/lib/store/sessionAtom"
 import { cn } from "@/lib/utils"
 import LexiconWord from "@/lib/components/lexicon/LexiconWord"
@@ -23,19 +17,10 @@ import { useLexiconWord } from "./useLexiconWord"
 const EASE = [0.22, 1, 0.36, 1] as const
 const REF_COLOR = "oklch(0.9 0.05 90)"
 
-/** How a word was placed in its group, for the Metadata row. */
-const VIA: Record<LexiconEntry["via"], string> = {
-	map: "lexiconAxes.ts",
-	word: "by one of its words",
-	stage: "by where it's said",
-	none: "not mapped yet",
-}
-
 /**
  * The Properties panel on a word's page, like EntityProperties for the entity kinds:
- * - Flavor centroid: the mean radar of the sessions that mention it, against the whole log,
+ * - How they taste: the mean radar of the sessions that mention it, against the whole log,
  *   with the start ⇄ finish scrubber (what "honey" teas taste like, not what honey tastes like)
- * - Metadata: group, how it got there, spellings, listed vs mentioned
  * - Said with: the words that share its sessions, each a link to its own page
  *
  * Lives in the lexicon layout, so the radar morphs from one word to the next.
@@ -60,7 +45,6 @@ export default function LexiconProperties({ slug }: { slug: string }) {
 	)
 
 	if (!entry || !model) return null
-	const meta = LEXICON_GROUP_META[entry.group]
 
 	return (
 		<div data-recording-key="lexicon-properties">
@@ -71,53 +55,10 @@ export default function LexiconProperties({ slug }: { slug: string }) {
 				animate="show"
 				variants={{ show: { transition: { staggerChildren: reduce ? 0 : 0.03 } } }}
 			>
-				<PanelSection title="Metadata">
-					<dl className="space-y-1.5">
-						<Prop label="kind" row={row}>
-							<span style={{ color: model.accentText }}>descriptor</span>
-						</Prop>
-						<Prop label="group" row={row}>
-							<Link
-								href={lexiconGroupHref(entry.group)}
-								className="inline-flex items-center gap-1.5 rounded-sm outline-none text-white/80 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
-							>
-								<span aria-hidden className="font-rock-3d text-[13px] leading-none text-white/60">
-									{meta.symbol}
-								</span>
-								{meta.label}
-							</Link>
-						</Prop>
-						<Prop label="placed" row={row} title="How the word got its group">
-							<span className="text-white/55">{VIA[entry.via]}</span>
-						</Prop>
-						{entry.spellings.length > 1 && (
-							<Prop label="spellings" row={row} title={entry.spellings.join(", ")}>
-								{entry.spellings.join(", ")}
-							</Prop>
-						)}
-						<Prop label="listed" row={row} title="Sessions whose notes list it">
-							{entry.listed.length} {entry.listed.length === 1 ? "session" : "sessions"}
-						</Prop>
-						<Prop
-							label="refs"
-							row={row}
-							title="Sessions that mention it anywhere (find all references)"
-						>
-							{model.stats.count}
-							{model.stats.count > entry.listed.length && (
-								<span className="text-white/40">
-									{" "}
-									· {model.stats.count - entry.listed.length} in passing
-								</span>
-							)}
-						</Prop>
-					</dl>
-				</PanelSection>
-
 				{company.length > 0 && (
 					<PanelSection
 						title="Said with"
-						rightSlot={<span className="text-[10px] text-white/30">of {entry.listed.length}</span>}
+						rightSlot={<span className="text-[11px] text-white/50">of {entry.listed.length}</span>}
 					>
 						<ul className="space-y-0.5">
 							{company.map(({ entry: e, shared }, i) => (
@@ -146,7 +87,7 @@ export default function LexiconProperties({ slug }: { slug: string }) {
 												}
 											/>
 										</span>
-										<span className="text-[11px] text-right tabular-nums text-white/35">
+										<span className="text-[11px] text-right tabular-nums text-white/50">
 											{shared}
 										</span>
 									</LexiconWord>
@@ -175,7 +116,7 @@ function CentroidPanel({ model }: { model: WordModel }) {
 
 	return (
 		<PanelSection
-			title="Flavor centroid"
+			title="How they taste"
 			rightSlot={
 				model.stats.centroid ? (
 					<PhaseScrubber
@@ -197,39 +138,16 @@ function CentroidPanel({ model }: { model: WordModel }) {
 					/>
 					<div
 						aria-hidden
-						className="absolute inset-x-3 bottom-1 flex items-center justify-between text-[10px] leading-none text-white/45 pointer-events-none"
+						className="absolute inset-x-3 bottom-1 flex items-center justify-between text-[11px] leading-none text-white/60 pointer-events-none"
 					>
-						<Swatch color={accent} label={`mean of ${model.stats.count}`} />
-						{compare && <Swatch color={REF_COLOR} label={`vs ${model.reference.label}`} dashed />}
+						<Swatch color={accent} label={model.stats.count === 1 ? "this tea" : `these ${model.stats.count}`} />
+						{compare && <Swatch color={REF_COLOR} label={model.reference.label} dashed />}
 					</div>
 				</div>
 			) : (
-				<p className="py-6 text-xs text-center text-white/35">{"// no flavor profiles yet"}</p>
+				<p className="py-6 text-xs text-center text-white/50">{"no flavor profiles yet"}</p>
 			)}
 		</PanelSection>
-	)
-}
-
-function Prop({
-	label,
-	row,
-	title,
-	children,
-}: {
-	label: string
-	row: Variants
-	title?: string
-	children: ReactNode
-}) {
-	return (
-		<motion.div
-			variants={row}
-			className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-start gap-x-3"
-			title={title}
-		>
-			<dt className="text-[11px] leading-6 text-white/35">{label}</dt>
-			<dd className="min-w-0 text-xs leading-6 truncate text-white/80">{children}</dd>
-		</motion.div>
 	)
 }
 

@@ -234,14 +234,14 @@ function StorageLabel({ group, i }: { group: StorageNode[]; i: number }) {
 	return (
 		<motion.span
 			ref={pin}
-			className="absolute left-0 top-0 flex flex-col gap-0.5 map-label text-[9.5px] leading-none text-white/35 whitespace-nowrap"
+			className="absolute left-0 top-0 flex flex-col gap-0.5 map-label text-[9.5px] leading-none text-white/50 whitespace-nowrap"
 			initial={{ opacity: 0 }}
 			animate={{ opacity: 1 }}
 			transition={{ duration: 0.35, ease: EASE, delay: 0.4 + i * 0.05 }}
 		>
 			{group.map((n) => (
 				<span key={n.key}>
-					{`// ${n.hanzi ? `${n.hanzi} ` : ""}${n.title} · aged ${n.sessions.length}`}
+					{`${n.hanzi ? `${n.hanzi} ` : ""}${n.title} · aged ${n.sessions.length}`}
 				</span>
 			))}
 		</motion.span>

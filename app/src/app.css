@@ -104,6 +104,32 @@
 }
 
 /*
+  Beside an entity or a word the panel is as tall as what it holds, up to the window: a radar and
+  three words shouldn't stand on a tall blank plate. SimpleBar fills a box of known height, so it
+  stands down here too and the wrapper scrolls by itself.
+*/
+@media (min-width: 1024px) {
+	:is([data-entity-shell], [data-lexicon-shell]) [data-properties-panel] > div {
+		bottom: auto;
+	}
+	:is([data-entity-shell], [data-lexicon-shell]) [data-properties-panel] [data-simplebar] {
+		height: auto !important;
+		container-type: normal !important;
+	}
+	:is([data-entity-shell], [data-lexicon-shell]) [data-properties-panel] :is(.simplebar-mask, .simplebar-offset) {
+		position: static;
+	}
+	:is([data-entity-shell], [data-lexicon-shell]) [data-properties-panel] .simplebar-content-wrapper {
+		height: auto !important;
+		max-height: calc(100dvh - var(--statusbar-h) - 2.5rem);
+		overflow: hidden auto !important;
+	}
+	:is([data-entity-shell], [data-lexicon-shell]) [data-properties-panel] :is(.simplebar-placeholder, .simplebar-track) {
+		display: none;
+	}
+}
+
+/*
   The Explorer only ever scrolls down. SimpleBar turns on a horizontal axis (inline overflow-x)
   whenever anything pokes a few px past the edge, such as a view sliding in on its 14px spring
   or a long row, and on a phone a sideways swipe then drags the whole tree off the panel's
@@ -275,6 +301,13 @@ body {
 	background-size: auto, 256px 256px;
 	@apply transition-opacity duration-75 ease-in-out;
 	@apply font-fira-code text-white;
+}
+
+/* key hints are for keyboards: gone on a phone, whatever display their own classes ask for */
+@media (hover: none) and (pointer: coarse) {
+	kbd {
+		display: none !important;
+	}
 }
 
 /* Text selection takes the tea's liquor color; falls back to tea-soup-500 off session pages */

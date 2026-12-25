@@ -87,7 +87,7 @@ export default function StorageTimeline({
 						/>
 					)}
 				</div>
-				<div aria-hidden className="relative h-4 text-[9.5px] tabular-nums text-white/30">
+				<div aria-hidden className="relative h-4 text-[11px] tabular-nums text-white/55">
 					{labels.map((y) => {
 						const x = at(y)
 						return (
@@ -120,7 +120,7 @@ export default function StorageTimeline({
 			</p>
 
 			{raw && (
-				<p className="text-[10.5px] leading-snug text-white/30 break-words">{`// "${raw}"`}</p>
+				<p className="text-[11px] leading-snug text-white/50 break-words">{`"${raw}"`}</p>
 			)}
 		</div>
 	)
@@ -201,7 +201,7 @@ function Stint({ seg }: { seg: StorageSegment }) {
 			slug={place.origin}
 			label={place.title}
 			variant="crumb"
-			glyph={false}
+			mark={false}
 		/>
 	) : place.vendor ? (
 		<EntityRef
@@ -209,10 +209,10 @@ function Stint({ seg }: { seg: StorageSegment }) {
 			slug={place.vendor}
 			label={place.title}
 			variant="crumb"
-			glyph={false}
+			mark={false}
 		/>
 	) : (
-		<span className={place.lon == null ? "text-white/45" : "text-white/75"} title={place.hanzi}>
+		<span className={place.lon == null ? "text-white/60" : "text-white/75"} title={place.hanzi}>
 			{place.title}
 		</span>
 	)
@@ -226,10 +226,10 @@ function Stint({ seg }: { seg: StorageSegment }) {
 					boxShadow: stint.humidity ? undefined : `inset 0 0 0 1px ${CREAM}55`,
 				}}
 			/>
-			{stint.humidity && <span className="text-white/40">{HUMIDITY[stint.humidity].label}</span>}
+			{stint.humidity && <span className="text-white/60">{HUMIDITY[stint.humidity].label}</span>}
 			{name}
-			{len && <span className="tabular-nums text-white/35">{len}</span>}
-			{stint.approx && !len && <span className="text-white/30">?</span>}
+			{len && <span className="tabular-nums text-white/50">{len}</span>}
+			{stint.approx && !len && <span className="text-white/50">?</span>}
 		</span>
 	)
 }

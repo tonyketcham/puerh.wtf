@@ -69,7 +69,8 @@ test("page and peek style filters toggle the same facet without replacing the qu
 	await page
 		.locator('[data-entity-root] button[title="Show only Blended Sheng in the Explorer"]')
 		.click()
-	await page.getByRole("tab", { name: "Styles", exact: true }).click()
+	// a style's page opens the Styles sheet by itself (pressing an open one leaves for its page)
+	await expect(page.locator("#explorer-spine-styles")).toHaveAttribute("aria-expanded", "true")
 	const style = page.locator('a[data-peek="style:blended-sheng"]').first()
 	await style.focus()
 	await style.press("p")

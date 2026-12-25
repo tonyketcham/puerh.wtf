@@ -559,7 +559,7 @@ export default function Palette({
 				<motion.span
 					layoutId={ICON_LAYOUT_ID}
 					transition={reduceMotion ? { duration: 0 } : MORPH_SPRING}
-					className="flex items-center text-white/50 shrink-0"
+					className="flex items-center text-white/65 shrink-0"
 				>
 					<SearchIcon size={15} aria-hidden />
 				</motion.span>
@@ -613,7 +613,7 @@ export default function Palette({
 					autoCorrect="off"
 					autoCapitalize="off"
 					spellCheck={false}
-					className="flex-1 min-w-0 h-full bg-transparent outline-none font-fira-code text-[14px] text-white placeholder:text-white/30 caret-[#edc446]"
+					className="flex-1 min-w-0 h-full bg-transparent outline-none font-fira-code text-[14px] text-white placeholder:text-white/50 caret-[#edc446]"
 				/>
 				<Kbd className="shrink-0">esc</Kbd>
 			</div>
@@ -637,7 +637,7 @@ export default function Palette({
 					{/* padding lives inside the scroller so sticky headers pin flush to its top edge */}
 					<div className="py-1.5">
 						{!index ? (
-							<div className="px-5 py-6 text-[12px] text-white/40">Indexing the tea shelf…</div>
+							<div className="px-5 py-6 text-[12px] text-white/60">Indexing the tea shelf…</div>
 						) : flat.length === 0 ? (
 							<EmptyResults query={query} mode={mode} />
 						) : (
@@ -652,7 +652,7 @@ export default function Palette({
 									>
 										<div
 											id={`cmd-grp-${g.key}`}
-											className="sticky top-0 z-20 flex items-center justify-between px-5 h-7 text-[10px] uppercase tracking-[0.18em] text-white/35 bg-[var(--surface-face)]"
+											className="sticky top-0 z-20 flex items-center justify-between px-5 h-7 text-[11px] text-white/50 bg-[var(--surface-face)]"
 										>
 											<span className="flex items-center gap-2">
 												{g.color && (
@@ -694,8 +694,8 @@ export default function Palette({
 				</motion.div>
 			</motion.div>
 
-			{/* footer: keyboard legend */}
-			<div className="flex items-center justify-between gap-3 px-4 h-9 border-t border-white/[0.07] text-[10px] text-white/40">
+			{/* footer: keyboard legend (a phone has no keys to explain) */}
+			<div className="flex [@media(hover:none)_and_(pointer:coarse)]:hidden items-center justify-between gap-3 px-4 h-9 border-t border-white/[0.07] text-[11px] text-white/60">
 				<div className="flex items-center gap-3 whitespace-nowrap">
 					<span className="flex items-center gap-1">
 						<Kbd>↑</Kbd>
@@ -790,7 +790,7 @@ function EmptyResults({ query, mode }: { query: string; mode: Mode }) {
 		)
 	return (
 		<div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
-			<GaiwanIcon className="size-6 text-white/40" />
+			<GaiwanIcon className="size-6 text-white/60" />
 			<p className="text-[12px] text-white/70">
 				{q ? (
 					<>
@@ -800,7 +800,7 @@ function EmptyResults({ query, mode }: { query: string; mode: Mode }) {
 					"Nothing here yet"
 				)}
 			</p>
-			<p className="max-w-[24rem] text-[11px] leading-relaxed text-white/40">{hint}</p>
+			<p className="max-w-[24rem] text-[11px] leading-relaxed text-white/60">{hint}</p>
 		</div>
 	)
 }

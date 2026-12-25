@@ -790,7 +790,7 @@ for (const entry of ["contextual", "library"] as const)
 					fixture.records.find((record) => record.path === "app/content/vendors/white2tea.md")!
 				)
 				if (entry === "contextual") {
-					await page.getByRole("tab", { name: "Vendors", exact: true }).click()
+					await page.locator("#explorer-spine-vendors").click()
 					await page.getByRole("link", { name: /^white2tea, vendor,/ }).click()
 					await expect(
 						page.locator("main").getByRole("heading", { name: "white2tea", exact: true })

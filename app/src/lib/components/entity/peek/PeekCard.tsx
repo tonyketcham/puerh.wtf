@@ -42,6 +42,8 @@ import {
 import type { PeekState } from "@/lib/store/peekAtom"
 import type { ExplorerSession, NoteStage } from "@/lib/types/session"
 import { buildLink } from "@/lib/utils/BuildLinkToGivenCollectionNode"
+import { formatAxisLabel } from "@/lib/components/dataviz/radar/geometry"
+import VendorMark from "@/lib/components/entity/VendorMark"
 import { cn } from "@/lib/utils/cn"
 import { stripMarks } from "@/lib/utils/stripMarks"
 import type { PeekController } from "./controller"
@@ -93,6 +95,11 @@ export default function PeekCard({ model, state, index, details, peek, engaged }
 	// Rock 3D has no tone marks (Dà Yè Zhòng): set it bare and keep the toned spelling beneath
 	const display = target.kind === "descriptor" ? `‘${model.title}’` : stripMarks(model.title)
 	const toned = display !== model.title && target.kind !== "descriptor" ? model.title : null
+	// the lexicon counts the sessions that list a word; the card also reaches the ones that say it in prose
+	const listed =
+		target.kind === "descriptor"
+			? lexiconPageOf(index.sessions, model.title)?.listed.length
+			: undefined
 	const rolledUp = model.direct > 0 && model.direct < count
 
 	return (
@@ -104,23 +111,23 @@ export default function PeekCard({ model, state, index, details, peek, engaged }
 			}}
 			className="flex flex-col gap-3 p-3"
 		>
-			{/* ┌ ^ origin ──────────── 10 sessions ┐ */}
-			<motion.div variants={row} className="flex items-center h-5 gap-2 text-[10px] text-white/40">
+			{/* ┌ origin ──────────── 10 sessions ┐ */}
+			<motion.div variants={row} className="flex items-center h-5 gap-2 text-[11px] text-white/60">
 				{state.history.length > 0 && (
 					<IconButton label="Back" onClick={peek.back} className="-ml-1">
 						<ArrowLeft size={12} strokeWidth={2} />
 					</IconButton>
 				)}
 				<span className="flex items-center gap-1.5 shrink-0">
-					<span aria-hidden className="text-[11px] leading-none" style={{ color: accent }}>
-						{meta.glyph}
-					</span>
-					<span className="tracking-[0.12em] uppercase">{meta.label}</span>
+					<span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: accent }} />
+					{meta.label}
 				</span>
 				<span aria-hidden className="flex-1 h-px bg-[#fff2ca]/[0.08]" />
 				<span className="tabular-nums shrink-0 text-white/50">
-					{count} {count === 1 ? "session" : "sessions"}
-					{rolledUp && <span className="text-white/30"> · {model.direct} direct</span>}
+					{listed && listed < count
+						? `listed in ${listed} · named in ${count}`
+						: `${count} ${count === 1 ? "session" : "sessions"}`}
+					{rolledUp && <span className="text-white/50"> · {model.direct} direct</span>}
 				</span>
 				{state.pinned ? (
 					<IconButton
@@ -145,7 +152,7 @@ export default function PeekCard({ model, state, index, details, peek, engaged }
 			<motion.div variants={row} className="flex items-end min-w-0 gap-3 -mt-1">
 				<h2 className="flex items-baseline min-w-0 gap-2" data-peek-title>
 					{hanzi && (
-						<span lang="zh" className="text-lg leading-none shrink-0 text-white/45">
+						<span lang="zh" className="text-lg leading-none shrink-0 text-white/60">
 							{hanzi}
 						</span>
 					)}
@@ -154,7 +161,7 @@ export default function PeekCard({ model, state, index, details, peek, engaged }
 							"min-w-0 text-white break-words line-clamp-2",
 							target.kind === "descriptor"
 								? "font-fira-code text-lg leading-tight"
-								: "font-rock-3d text-[22px] leading-[1.05]"
+								: "font-rock-3d text-[32px] leading-[0.95]"
 						)}
 					>
 						{display}
@@ -164,10 +171,9 @@ export default function PeekCard({ model, state, index, details, peek, engaged }
 				<span className="flex-1" />
 				{stats.years && (
 					<span
-						className="mb-0.5 text-[10px] tabular-nums whitespace-nowrap text-white/40"
+						className="mb-0.5 text-[11px] tabular-nums whitespace-nowrap text-white/60"
 						title="vintages"
 					>
-						⌐{" "}
 						{stats.years[0] === stats.years[1]
 							? stats.years[0]
 							: `${stats.years[0]}–${stats.years[1]}`}
@@ -247,7 +253,7 @@ function OriginBody({ model, detail, peek, row }: BodyProps) {
 			{(trail.length > 0 || elevation || model.node?.pinyin) && (
 				<motion.div
 					variants={row}
-					className="flex flex-wrap items-center -mt-2 gap-x-1 gap-y-0.5 text-[11px] text-white/45"
+					className="flex flex-wrap items-center -mt-2 gap-x-1 gap-y-0.5 text-[11px] text-white/60"
 				>
 					{trail.map((node, i) => (
 						<span key={node.slug} className="inline-flex items-center gap-1">
@@ -256,13 +262,13 @@ function OriginBody({ model, detail, peek, row }: BodyProps) {
 						</span>
 					))}
 					{model.node?.pinyin && (
-						<span className="text-white/30">
+						<span className="text-white/50">
 							{trail.length > 0 && <Dot />}
 							{model.node.pinyin}
 						</span>
 					)}
 					{elevation && (
-						<span className="tabular-nums text-white/45">
+						<span className="tabular-nums text-white/60">
 							<Dot />
 							{formatRange(elevation)} m
 						</span>
@@ -304,12 +310,12 @@ function OriginInset({
 	const label = [model.node?.hanzi, model.title].filter(Boolean).join(" ")
 	const slug = model.node?.slug ?? model.target.key
 	const caption = placed ? (
-		<div className="absolute inset-x-2.5 bottom-1.5 flex items-end justify-between gap-2 text-[9.5px] leading-none text-white/40 pointer-events-none">
+		<div className="absolute inset-x-2.5 bottom-1.5 flex items-end justify-between gap-2 text-[11px] leading-none text-white/60 pointer-events-none">
 			<span className="truncate map-label">
-				{`// ${label}`}
+				{label}
 				{detail?.elevation ? ` · ${formatRange(detail.elevation)} m` : ""}
 			</span>
-			<span className="tabular-nums shrink-0 text-white/30">
+			<span className="tabular-nums shrink-0 text-white/50">
 				{formatLatLon(detail!.lat!, detail!.lon!)}
 				{detail?.radius_km ? ` ±${detail.radius_km} km` : ""}
 			</span>
@@ -346,8 +352,8 @@ function OriginInset({
 				className="relative h-[52px] overflow-hidden rounded-[5px] ring-1 ring-inset ring-white/[0.07]"
 			>
 				<Hatch className="absolute inset-0 w-full h-full" spacing={6} />
-				<span className="absolute inset-y-0 left-3 flex items-center text-[10px] text-white/45">
-					{"// unsurveyed · no point on the map"}
+				<span className="absolute inset-y-0 left-3 flex items-center text-[11px] text-white/60">
+					Nobody has said where this is
 				</span>
 				<span className="absolute inset-y-0 flex items-center right-4 text-[13px] text-[#fff2ca]/50">
 					?
@@ -440,7 +446,7 @@ function VendorBody({ model, index, detail, peek, row }: BodyProps) {
 	return (
 		<>
 			<motion.div variants={row} className="flex items-center gap-3 -mt-1">
-				<Logo src={model.node?.image} title={model.title} />
+				<VendorMark src={model.node?.image} title={model.title} sizes="36px" className="text-sm size-9" />
 				<div className="flex flex-col min-w-0 gap-0.5 text-[11px]">
 					{detail?.place && <span className="truncate text-white/60">{detail.place}</span>}
 					{site && detail?.website && (
@@ -448,7 +454,7 @@ function VendorBody({ model, index, detail, peek, row }: BodyProps) {
 							href={detail.website}
 							target="_blank"
 							rel="noopener"
-							className="inline-flex items-center gap-1 truncate rounded-sm outline-none text-white/45 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
+							className="inline-flex items-center gap-1 truncate rounded-sm outline-none text-white/60 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
 						>
 							<span aria-hidden className="text-white/30">
 								↗
@@ -472,8 +478,8 @@ function VendorBody({ model, index, detail, peek, row }: BodyProps) {
 				</motion.div>
 			)}
 			{origins.length > 0 && (
-				<motion.div variants={row} className="flex flex-wrap items-center gap-1 text-[10px]">
-					<span className="mr-1 text-white/30">sources</span>
+				<motion.div variants={row} className="flex flex-wrap items-center gap-1 text-[11px]">
+					<span className="mr-1 text-white/50">sources</span>
 					{origins.map((o) => (
 						<WalkChip key={o.node.slug} node={o.node} count={o.count} peek={peek} />
 					))}
@@ -500,8 +506,8 @@ function StyleBody({ model, index, peek, row, accent }: BodyProps) {
 				</motion.div>
 			)}
 			{cultivars.length > 0 && (
-				<motion.div variants={row} className="flex flex-wrap items-center gap-1 text-[10px]">
-					<span className="mr-1 text-white/30">cultivars</span>
+				<motion.div variants={row} className="flex flex-wrap items-center gap-1 text-[11px]">
+					<span className="mr-1 text-white/50">cultivars</span>
 					{cultivars.map((c) => (
 						<WalkChip key={c.node.slug} node={c.node} count={c.count} peek={peek} />
 					))}
@@ -536,7 +542,7 @@ function CategoryBody({ model, index, peek, row, accent }: BodyProps) {
 						<WalkChip key={st.slug} node={st} count={st.all.length} peek={peek} />
 					))}
 					{styles.length > 6 && (
-						<span className="self-center text-[10px] text-white/30">+{styles.length - 6}</span>
+						<span className="self-center text-[11px] text-white/50">+{styles.length - 6}</span>
 					)}
 				</motion.div>
 			)}
@@ -557,16 +563,16 @@ function CultivarBody({ model, index, peek, row }: BodyProps) {
 	return (
 		<>
 			{styles.length > 0 && (
-				<motion.div variants={row} className="flex flex-wrap items-center gap-1 text-[10px]">
-					<span className="mr-1 text-white/30">styles</span>
+				<motion.div variants={row} className="flex flex-wrap items-center gap-1 text-[11px]">
+					<span className="mr-1 text-white/50">styles</span>
 					{styles.map((s) => (
 						<WalkChip key={s.node.slug} node={s.node} count={s.count} peek={peek} />
 					))}
 				</motion.div>
 			)}
 			{origins.length > 0 && (
-				<motion.div variants={row} className="flex flex-wrap items-center gap-1 text-[10px]">
-					<span className="mr-1 text-white/30">grown</span>
+				<motion.div variants={row} className="flex flex-wrap items-center gap-1 text-[11px]">
+					<span className="mr-1 text-white/50">grown</span>
 					{origins.map((o) => (
 						<WalkChip key={o.node.slug} node={o.node} count={o.count} peek={peek} />
 					))}
@@ -643,15 +649,15 @@ function DescriptorBody({ model, peek, row, accent }: BodyProps) {
 							</div>
 							<NoteStageIcon
 								stage={stage}
-								className={cn("size-3", n > 0 ? "text-white/55" : "text-white/20")}
+								className={cn("size-3", n > 0 ? "text-white/65" : "text-white/20")}
 							/>
 						</div>
 					)
 				})}
 			</motion.div>
 			{companions.length > 0 && (
-				<motion.div variants={row} className="flex flex-wrap items-center gap-1 text-[10px]">
-					<span className="mr-1 text-white/30">often with</span>
+				<motion.div variants={row} className="flex flex-wrap items-center gap-1 text-[11px]">
+					<span className="mr-1 text-white/50">often with</span>
 					{companions.map(([word, n]) => (
 						<Chip
 							key={word}
@@ -699,7 +705,7 @@ function VesselBody({ model, index, detail, row, accent }: BodyProps) {
 							title={f.title}
 							className="px-2 py-1.5 rounded-[4px] bg-black/20 shadow-well"
 						>
-							<dt className="text-[9px] uppercase tracking-[0.12em] text-white/30">{f.k}</dt>
+							<dt className="text-[11px] text-white/50">{f.k}</dt>
 							<dd className="text-[11px] tabular-nums text-white/75">{f.v}</dd>
 						</div>
 					))}
@@ -707,7 +713,7 @@ function VesselBody({ model, index, detail, row, accent }: BodyProps) {
 			)}
 			{domain && model.sessions.length > 0 && (
 				<motion.div variants={row} className="space-y-1">
-					<span className="text-[10px] text-white/30">in rotation</span>
+					<span className="text-[11px] text-white/50">in rotation</span>
 					<UseStrip sessions={model.sessions} domain={domain} recordingKey="peek-vessel-use" />
 				</motion.div>
 			)}
@@ -732,21 +738,21 @@ function Centroid({ model, engaged, row }: { model: PeekModel; engaged: boolean;
 			<span className="text-[#fff2ca]/70" title={engaged ? "finish" : "start"}>
 				<FlavorGlyph axes={stats.centroid} color={color} active={engaged} size={52} />
 			</span>
-			<div className="flex flex-col min-w-0 gap-1 text-[10px]">
-				<span className="tracking-[0.12em] uppercase text-white/30">
-					flavor centroid
+			<div className="flex flex-col min-w-0 gap-1 text-[11px]">
+				<span className=" text-white/50">
+					how they taste
 					{stats.count > 1 && <span className="normal-case tracking-normal"> · {stats.count}</span>}
 				</span>
 				<span className="truncate text-[11px] text-white/70">
 					{axes.length
-						? axes.map((a) => a.replace(/_/g, " ")).join(" · ")
+						? axes.map(formatAxisLabel).join(", ")
 						: "quiet across the board"}
 				</span>
 			</div>
 			<span className="flex-1" />
 			{stats.avgRating != null && (
 				<span className="flex flex-col items-end gap-0.5 shrink-0">
-					<span className="text-[9px] uppercase tracking-[0.12em] text-white/30">avg</span>
+					<span className="text-[11px] text-white/50">avg</span>
 					<span className="text-sm leading-none tabular-nums text-white">
 						{formatRating(Math.round(stats.avgRating * 10) / 10)}
 					</span>
@@ -781,12 +787,12 @@ function Sessions({ model, peek, row }: { model: PeekModel; peek: PeekController
 								className="w-1.5 h-4 rounded-[2px] shrink-0 ring-1 ring-inset ring-black/20"
 								style={{ backgroundColor: sessionColor(s) }}
 							/>
-							<span className="w-8 tabular-nums shrink-0 text-white/35">{year ?? "—"}</span>
+							<span className="w-8 tabular-nums shrink-0 text-white/50">{year ?? "—"}</span>
 							<span className="min-w-0 truncate">{s.title}</span>
-							{isCurrent && <span className="shrink-0 text-white/30">· this</span>}
+							{isCurrent && <span className="shrink-0 text-white/50">· this</span>}
 							<span className="flex-1" />
 							{isRated(s.rating) && (
-								<span className="tabular-nums shrink-0 text-white/35 transition-opacity group-hover/row:opacity-0 group-focus-within/row:opacity-0">
+								<span className="tabular-nums shrink-0 text-white/50 transition-opacity group-hover/row:opacity-0 group-focus-within/row:opacity-0">
 									{formatRating(Math.round(s.rating * 10) / 10)}
 								</span>
 							)}
@@ -797,7 +803,7 @@ function Sessions({ model, peek, row }: { model: PeekModel; peek: PeekController
 								aria-label={`Compare with ${s.title}`}
 								title="Compare on the radar"
 								onClick={() => setCompare(s._slug)}
-								className="absolute grid -translate-y-1/2 rounded right-1 top-1/2 size-6 place-items-center text-white/50 opacity-0 transition-opacity outline-none hover:text-white hover:bg-white/10 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-white/40 group-hover/row:opacity-100"
+								className="absolute grid -translate-y-1/2 rounded right-1 top-1/2 size-6 place-items-center text-white/65 opacity-0 transition-opacity outline-none hover:text-white hover:bg-white/10 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-white/40 group-hover/row:opacity-100"
 							>
 								<GitCompareArrows size={12} strokeWidth={2} />
 							</button>
@@ -810,7 +816,7 @@ function Sessions({ model, peek, row }: { model: PeekModel; peek: PeekController
 					<button
 						type="button"
 						onClick={() => peek.filter(model.target)}
-						className="h-6 px-1 text-[10px] rounded-[4px] outline-none text-white/35 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40 disabled:hover:text-white/35"
+						className="h-6 px-1 text-[11px] rounded-[4px] outline-none text-white/50 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40 disabled:hover:text-white/35"
 						disabled={!peekFilter(model.target, model.node?.id)}
 					>
 						+{more} more{peekFilter(model.target, model.node?.id) ? " · show in Explorer" : ""}
@@ -885,7 +891,7 @@ function Actions({
 					onClick={openMorph}
 				>
 					<span className="min-w-0 truncate">
-						Open <span className="text-white/55">{fileName}</span>
+						Open <span className="text-white/65">{fileName}</span>
 					</span>
 					<Kbd>↵</Kbd>
 				</Link>
@@ -952,7 +958,7 @@ function actionClass(variant: "primary" | "plain" = "plain") {
 
 function Kbd({ children }: { children: ReactNode }) {
 	return (
-		<kbd className="font-fira-code text-[9px] leading-none px-1 py-0.5 rounded-[3px] text-white/40 bg-white/[0.05] shadow-key">
+		<kbd className="font-fira-code text-[11px] leading-none px-1 py-0.5 rounded-[3px] text-white/60 bg-white/[0.05] shadow-key">
 			{children}
 		</kbd>
 	)
@@ -976,7 +982,7 @@ function IconButton({
 			title={label}
 			onClick={onClick}
 			className={cn(
-				"grid rounded size-5 place-items-center shrink-0 text-white/45 outline-none hover:text-white hover:bg-white/10 focus-visible:ring-1 focus-visible:ring-white/40",
+				"grid rounded size-5 place-items-center shrink-0 text-white/60 outline-none hover:text-white hover:bg-white/10 focus-visible:ring-1 focus-visible:ring-white/40",
 				className
 			)}
 		>
@@ -1000,7 +1006,6 @@ function WalkChip({
 			label={node.title}
 			count={count}
 			color={node.color}
-			glyph={PEEK_META[node.kind as PeekTarget["kind"]]?.glyph}
 			onClick={() => peek.retarget({ kind: node.kind as PeekTarget["kind"], key: node.slug })}
 			title={`Peek ${node.title}`}
 		/>
@@ -1011,14 +1016,12 @@ function Chip({
 	label,
 	count,
 	color,
-	glyph,
 	onClick,
 	title,
 }: {
 	label: string
 	count?: number
 	color?: string | null
-	glyph?: string
 	onClick: () => void
 	title?: string
 }) {
@@ -1027,16 +1030,18 @@ function Chip({
 			type="button"
 			onClick={onClick}
 			title={title}
-			className="inline-flex items-center h-5 max-w-full gap-1 px-1.5 text-[10px] rounded-[4px] outline-none text-white/70 ring-1 ring-inset ring-white/[0.06] bg-white/[0.025] shadow-key-soft transition-colors hover:text-white hover:ring-white/20 hover:bg-white/[0.06] focus-visible:ring-white/50"
+			className="inline-flex items-center h-5 max-w-full gap-1 px-1.5 text-[11px] rounded-[4px] outline-none text-white/70 ring-1 ring-inset ring-white/[0.06] bg-white/[0.025] shadow-key-soft transition-colors hover:text-white hover:ring-white/20 hover:bg-white/[0.06] focus-visible:ring-white/50"
 		>
-			{glyph && (
-				<span aria-hidden className="text-white/35" style={color ? { color } : undefined}>
-					{glyph}
-				</span>
+			{color && (
+				<span
+					aria-hidden
+					className="size-1.5 shrink-0 rounded-full"
+					style={{ backgroundColor: color }}
+				/>
 			)}
 			<span className="truncate">{label}</span>
 			{count !== undefined && count > 1 && (
-				<span className="tabular-nums text-white/30">{count}</span>
+				<span className="tabular-nums text-white/50">{count}</span>
 			)}
 		</button>
 	)
@@ -1057,7 +1062,7 @@ function WalkButton({
 			type="button"
 			onClick={() => peek.retarget({ kind, key: node.slug })}
 			title={`Peek ${node.title}`}
-			className="rounded-sm outline-none text-white/55 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
+			className="rounded-sm outline-none text-white/65 hover:text-white focus-visible:ring-1 focus-visible:ring-white/40"
 		>
 			{node.title}
 		</button>
@@ -1114,31 +1119,6 @@ function MixBar({
 				/>
 			))}
 		</div>
-	)
-}
-
-/** Vendor mark: logo on a hairline ring, or its initial set like a maker's mark. */
-function Logo({ src, title }: { src?: string | null; title: string }) {
-	const [failed, setFailed] = useState<string | null>(null)
-	const show = !!src && failed !== src
-	return (
-		<span
-			aria-hidden
-			className="grid overflow-hidden rounded-full place-items-center size-9 shrink-0 ring-1 ring-white/15 bg-white/[0.04] text-sm leading-none text-white/55"
-		>
-			{show ? (
-				<ResponsiveImage
-				sizes="36px"
-					src={src}
-					alt=""
-					loading="lazy"
-					onError={() => setFailed(src)}
-					className="object-cover w-full h-full"
-				/>
-			) : (
-				title.trim()[0]?.toUpperCase()
-			)}
-		</span>
 	)
 }
 

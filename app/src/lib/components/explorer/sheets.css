@@ -1,0 +1,171 @@
+/*
+ * The Explorer's stack of index sheets (SheetStack.tsx). Every sheet is as tall as the stack
+ * less the spines above and below it, and lies over the one before. A sheet at or above the open
+ * one rests at the top; the rest are dropped by exactly the open list's height. So a switch is
+ * one translate per sheet, sized by the container, with nothing measured in JS.
+ */
+.sheets {
+	--spine: 30px;
+	--spine-face: #1b181b;
+	position: relative;
+	flex: 1 1 0;
+	min-height: 0;
+	container-type: size;
+	overflow: clip;
+	border-top: 1px solid rgb(0 0 0 / 0.55);
+}
+
+/* short windows give the room to the list; fingers get a taller spine */
+@media (height < 780px) {
+	.sheets {
+		--spine: 24px;
+	}
+}
+@media (pointer: coarse) {
+	.sheets {
+		--spine: 40px;
+	}
+}
+
+.sheet {
+	position: absolute;
+	inset-inline: 0;
+	top: calc(var(--i) * var(--spine));
+	bottom: calc((var(--n) - 1 - var(--i)) * var(--spine));
+	translate: 0 calc(var(--down) * (100cqh - var(--n) * var(--spine)) + var(--lean));
+	background: var(--surface-face);
+	box-shadow: 0 -10px 18px -10px rgb(0 0 0 / 0.75);
+}
+.sheet:first-child {
+	box-shadow: none;
+}
+.sheets[data-animate] .sheet {
+	transition: translate 460ms cubic-bezier(0.3, 0.9, 0.25, 1);
+	transition-delay: calc(var(--order) * 14ms);
+}
+/* a lean answers the pointer, so it doesn't queue */
+.sheets[data-animate]:has(.sheet-spine:hover) .sheet {
+	transition-delay: 0ms;
+}
+
+.sheet-spine {
+	position: absolute;
+	inset: 0 0 auto;
+	height: var(--spine);
+	background: var(--spine-face);
+	box-shadow: inset 0 1px 0 rgb(255 248 230 / 0.075), 0 1px 0 rgb(0 0 0 / 0.5);
+	transition: background-color 200ms ease;
+}
+.sheet-spine:hover,
+.sheet[data-open] .sheet-spine {
+	--spine-face: #232023;
+}
+
+.sheet-body {
+	position: absolute;
+	inset: var(--spine) 0 0;
+}
+
+.sheet-specimen {
+	width: 104px;
+	margin-right: 32px;
+	flex: none;
+	transition: opacity 200ms ease;
+}
+@media (width >= 96rem) {
+	.sheet-specimen {
+		width: 140px;
+	}
+}
+@media (width < 80rem) {
+	.sheet-specimen {
+		width: 148px;
+	}
+}
+@media (pointer: coarse) {
+	.sheet-specimen {
+		margin-right: 44px;
+	}
+}
+/* words run on past the edge */
+.sheet-words {
+	mask-image: linear-gradient(to right, #000 55%, transparent);
+}
+
+/* the page belongs to this section */
+.sheet-here {
+	position: absolute;
+	z-index: 1;
+	left: 0;
+	inset-block: 7px;
+	width: 2px;
+	border-radius: 0 2px 2px 0;
+	background: #edc446;
+}
+
+/* straight to the page: always there, quiet until the spine is under the pointer */
+.sheet-go {
+	position: absolute;
+	right: 4px;
+	inset-block: 0;
+	margin-block: auto;
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 4px;
+	color: rgb(255 255 255 / 0.38);
+	transition: color 160ms ease, background-color 160ms ease;
+}
+.sheet-spine:hover .sheet-go,
+.sheet[data-open] .sheet-go {
+	color: rgb(255 255 255 / 0.75);
+}
+.sheet-go:hover,
+.sheet-spine:hover .sheet-go:hover {
+	color: #fff;
+	background: rgb(255 255 255 / 0.1);
+}
+.sheet-go svg {
+	transition: translate 200ms ease-out;
+}
+.sheet-go:hover svg {
+	translate: 2px 0;
+}
+@media (pointer: coarse) {
+	.sheet-actions {
+		right: 44px;
+	}
+	.sheet-go {
+		right: 0;
+		width: 42px;
+		height: var(--spine);
+		color: rgb(255 255 255 / 0.55);
+	}
+}
+
+.sheet-actions {
+	position: absolute;
+	right: 30px;
+	inset-block: 0;
+	display: flex;
+	align-items: center;
+	animation: sheet-actions 260ms ease-out both;
+}
+@keyframes sheet-actions {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sheets[data-animate] .sheet {
+		transition: none;
+	}
+	.sheet {
+		--lean: 0px !important;
+	}
+	.sheet-actions {
+		animation: none;
+	}
+}

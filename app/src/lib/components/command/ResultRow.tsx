@@ -133,7 +133,7 @@ function ResultRowImpl({
 						transition={
 							reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 34 }
 						}
-						className="relative flex items-center text-white/40"
+						className="relative flex items-center text-white/60"
 					>
 						{item.kind === "command" && item.command.arg ? (
 							<ChevronRight size={14} />
@@ -176,7 +176,7 @@ function RowBody({
 						<span data-morph-title className="text-[13px] leading-tight truncate">
 							<Highlight text={tea.title} indices={item.hl} />
 						</span>
-						<span className="flex items-center gap-1.5 text-[11px] leading-tight text-white/40 truncate">
+						<span className="flex items-center gap-1.5 text-[11px] leading-tight text-white/60 truncate">
 							{tea.category && (
 								<span
 									aria-hidden
@@ -190,7 +190,7 @@ function RowBody({
 						</span>
 					</div>
 					{argCommand === "brew" && (first || temp) ? (
-						<span className="text-[11px] text-white/45 tabular-nums shrink-0">
+						<span className="text-[11px] text-white/60 tabular-nums shrink-0">
 							{[first ? `1st ${formatSeconds(first)}` : null, temp ? `${temp.c}°C` : null]
 								.filter(Boolean)
 								.join(" · ")}
@@ -219,7 +219,7 @@ function RowBody({
 					</span>
 					<span className="flex items-baseline min-w-0 gap-2 flex-1">
 						<Highlight text={flavor.term} indices={item.hl} className="text-[13px] truncate" />
-						<span className="text-[11px] text-white/35 shrink-0">
+						<span className="text-[11px] text-white/50 shrink-0">
 							· {flavor.count} {flavor.count === 1 ? "tea" : "teas"}
 						</span>
 					</span>
@@ -271,17 +271,17 @@ function RowBody({
 							indices={item.hl}
 							className="text-[13px] truncate shrink-0 max-w-[60%]"
 						/>
-						<span className="text-[11px] text-white/35 shrink-0">
+						<span className="text-[11px] text-white/50 shrink-0">
 							· {facet.count} {facet.count === 1 ? "tea" : "teas"}
 						</span>
-						{sub && <span className="min-w-0 text-[11px] text-white/25 truncate">{sub}</span>}
+						{sub && <span className="min-w-0 text-[11px] text-white/50 truncate">{sub}</span>}
 					</span>
 					{item.active ? (
 						<StateBadge>
 							<Check size={10} aria-hidden /> filtered
 						</StateBadge>
 					) : (
-						<span className="text-[10px] uppercase tracking-[0.14em] text-white/25 shrink-0">
+						<span className="text-[11px] text-white/50 shrink-0">
 							{active ? (opens ? ENTITY_META[facet.kind].label : "filter") : ""}
 						</span>
 					)}
@@ -295,7 +295,7 @@ function RowBody({
 			return (
 				<>
 					<motion.span
-						className="flex items-center justify-center w-[14px] shrink-0 text-white/55"
+						className="flex items-center justify-center w-[14px] shrink-0 text-white/65"
 						animate={
 							reduceMotion || !isRandom
 								? undefined
@@ -318,7 +318,7 @@ function RowBody({
 						<span
 							className={cn(
 								"text-[11px] truncate",
-								rolling ? "text-white/70 tabular-nums" : "text-white/35"
+								rolling ? "text-white/70 tabular-nums" : "text-white/50"
 							)}
 						>
 							{rolling ? `→ ${rolling}` : command.hint}
@@ -332,7 +332,7 @@ function RowBody({
 
 function StateBadge({ children }: { children: React.ReactNode }) {
 	return (
-		<span className="inline-flex items-center gap-1 h-[18px] px-1.5 rounded-[5px] text-[10px] text-[#edc446] bg-[#edc446]/10 border border-[#edc446]/20 shrink-0">
+		<span className="inline-flex items-center gap-1 h-[18px] px-1.5 rounded-[5px] text-[11px] text-[#edc446] bg-[#edc446]/10 border border-[#edc446]/20 shrink-0">
 			{children}
 		</span>
 	)

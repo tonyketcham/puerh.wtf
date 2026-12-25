@@ -2,24 +2,20 @@
 
 import { useMemo } from "react"
 import { useAtomValue } from "jotai"
-import { motion, useReducedMotion } from "motion/react"
-import FlavorGlyph from "@/lib/components/command/FlavorGlyph"
 import { related } from "@/lib/relations"
-import { formatRating } from "@/lib/sessionSort"
 import { relationIndexAtom } from "@/lib/store/sessionAtom"
 import { cn } from "@/lib/utils/cn"
+import { sentence } from "@/lib/utils/sentence"
 import type { EntityListItem } from "@/lib/content/entities"
-import DotMap, { type DotMapPoint } from "../page/DotMap"
-import { Logo } from "../page/Hero"
+import type { DotMapPoint } from "../page/DotMap"
+import VendorMark from "../VendorMark"
 import { buildEntityModel } from "../page/model"
 import { EntityLink, IndexHeader } from "./IndexParts"
 
-const EASE = [0.22, 1, 0.36, 1] as const
-
 /**
- * /vendors (plan §3.3): a card per vendor, most-tasted first. Each card: logo, city, count,
- * the category mix it sells as one segmented bar, its flavor centroid, and a dot-map of the
- * origins it sourced from.
+ * /vendors (plan §3.3): a row per vendor, most-tasted first. Every session is one tick in its
+ * category's color, on a scale shared down the page, so who gets drunk most reads as length and
+ * what they sell reads as color.
  */
 export default function VendorIndex({
 	vendors,
@@ -30,140 +26,102 @@ export default function VendorIndex({
 	points: Record<string, DotMapPoint[]>
 }) {
 	const index = useAtomValue(relationIndexAtom)
-	const reduce = useReducedMotion() ?? false
 
-	const cards = useMemo(
+	const rows = useMemo(
 		() =>
 			vendors
 				.map((v) => {
-					const model = buildEntityModel(index, "vendor", v.slug)
-					const stats = model.stats
+					const { stats } = buildEntityModel(index, "vendor", v.slug)
 					const mix = stats.count ? related(index, "vendor", v.slug, "category") : []
-					return { v, stats, mix, accent: stats.count ? model.accentText : null }
+					return { v, stats, mix }
 				})
 				.sort((a, b) => b.stats.count - a.stats.count || a.v.title.localeCompare(b.v.title)),
 		[vendors, index]
 	)
-	const tasted = cards.filter((c) => c.stats.count > 0).length
+	const tasted = rows.filter((r) => r.stats.count > 0).length
+	const most = Math.max(1, ...rows.map((r) => r.stats.count))
 
 	return (
 		<div className="space-y-10">
 			<IndexHeader
 				kind="vendor"
 				title="Vendors"
-				summary={`// ${vendors.length} vendors · ${tasted} tasted · by sessions`}
+				summary={`Who the tea came from, most-poured first. ${tasted} of ${vendors.length} have made it to the table.`}
 			/>
-			<ul
-				className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
-				data-recording-key="vendor-index"
-			>
-				{cards.map(({ v, stats, mix, accent }, i) => {
-					const total = mix.reduce((n, m) => n + m.count, 0)
+			<ul className="border-t border-white/[0.08]" data-recording-key="vendor-index">
+				{rows.map(({ v, stats, mix }) => {
+					const grown = (points[v.slug] ?? []).slice(0, 3).map((p) => p.title)
 					return (
-						<motion.li
-							key={v.slug}
-							initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
-							animate={{ opacity: 1, y: 0 }}
-							transition={
-								reduce
-									? { duration: 0.2 }
-									: { duration: 0.45, ease: EASE, delay: Math.min(i, 12) * 0.035 }
-							}
-						>
+						<li key={v.slug} className="border-b border-white/[0.08]" data-vendor={v.slug}>
 							<EntityLink
 								kind="vendor"
 								slug={v.slug}
-								className={cn(
-									"group flex flex-col h-full overflow-hidden rounded-xl outline-none",
-									"ring-1 ring-inset ring-white/[0.07] bg-white/[0.015] transition-[box-shadow,background-color,transform] duration-200",
-									"hover:ring-white/[0.16] hover:bg-white/[0.03] hover:-translate-y-0.5 focus-visible:ring-white/50",
-									!stats.count && "opacity-60"
-								)}
-								data-vendor={v.slug}
+								className="group grid grid-cols-[3rem_minmax(0,1fr)_auto] @3xl/editor:grid-cols-[3rem_minmax(0,17rem)_minmax(0,1fr)_7rem] items-center gap-x-5 gap-y-3 py-4 outline-none rounded-sm focus-visible:ring-1 focus-visible:ring-white/50"
 							>
-								<div className="flex items-center gap-3 p-4">
-									<Logo src={v.image} title={v.title} className="text-xl size-11" />
-									<div className="min-w-0 flex-1">
-										<p
-											className="text-base font-medium leading-tight text-white truncate"
-											data-morph-title
-										>
-											{v.title}
-										</p>
-										<p className="text-[11px] truncate text-white/40">{v.place ?? "—"}</p>
-									</div>
-									<div className="flex flex-col items-end shrink-0">
-										<span className="text-xl leading-none tabular-nums text-white">
-											{stats.count}
-										</span>
-										<span className="text-[10px] text-white/35">
-											{stats.count === 1 ? "session" : "sessions"}
-										</span>
-									</div>
-								</div>
-
-								{total > 0 && (
-									<div
-										aria-hidden
-										className="flex h-1 mx-4 gap-px overflow-hidden rounded-full bg-white/[0.04]"
+								<VendorMark src={v.image} title={v.title} sizes="48px" className="size-12 text-2xl" />
+								<span className="min-w-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1.5 group-focus-visible:translate-x-1.5">
+									<span
+										className={cn(
+											"block text-[19px] leading-tight truncate transition-colors group-hover:text-white",
+											stats.count ? "text-white/90" : "text-white/60"
+										)}
+										data-morph-title
 									>
-										{mix.map((m, j) => (
-											<motion.span
-												key={m.node.slug}
-												className="h-full origin-left"
-												style={{
-													width: `${(m.count / total) * 100}%`,
-													backgroundColor: m.node.color || "#d9a441",
-												}}
-												initial={reduce ? { opacity: 0 } : { scaleX: 0 }}
-												animate={reduce ? { opacity: 1 } : { scaleX: 1 }}
-												transition={{
-													duration: 0.45,
-													ease: EASE,
-													delay: 0.2 + Math.min(i, 12) * 0.035 + j * 0.04,
-												}}
-											/>
-										))}
-									</div>
-								)}
-
-								<div className="relative flex-1 min-h-24 mt-2">
-									{points[v.slug]?.length ? (
-										<DotMap
-											points={points[v.slug]}
-											width={300}
-											height={96}
-											labels={2}
-											accent={accent ?? undefined}
-											interactive={false}
-										/>
-									) : (
-										<p className="px-4 pt-3 text-[10.5px] text-white/30">
-											{stats.count ? "// sourcing undisclosed" : "// not tasted yet"}
-										</p>
-									)}
-								</div>
-
-								<div className="flex items-center gap-2 px-4 py-2.5 border-t border-white/[0.05] text-[11px] text-white/45">
-									{stats.centroid && accent && (
-										<FlavorGlyph axes={stats.centroid} color={accent} active={false} size={22} />
-									)}
-									<span className="truncate">
-										{mix
-											.slice(0, 3)
-											.map((m) => m.node.title.toLowerCase())
-											.join(" · ") || "—"}
+										{v.title}
 									</span>
-									<span className="flex-1" />
-									{stats.avgRating != null && (
-										<span className="tabular-nums whitespace-nowrap shrink-0">
-											<span className="text-white/30">avg</span>{" "}
-											{formatRating(Math.round(stats.avgRating * 10) / 10)}
-										</span>
+									{v.place && (
+										<span className="block mt-0.5 text-[13px] leading-snug text-white/60 text-pretty">{v.place}</span>
 									)}
-								</div>
+								</span>
+
+								{/* sessions as cups on one shared scale, so the lengths compare down the page */}
+								<span className="min-w-0 @max-3xl/editor:order-last @max-3xl/editor:col-span-full @max-3xl/editor:pl-[4.25rem]">
+									{stats.count > 0 ? (
+										<>
+											<span
+												aria-hidden
+												className="flex gap-[2px] h-2.5"
+												style={{ width: `${(stats.count / most) * 100}%` }}
+											>
+												{mix.flatMap((m) =>
+													Array.from({ length: m.count }, (_, k) => (
+														<span
+															key={`${m.node.slug}${k}`}
+															className="flex-1 min-w-[2px] rounded-[1.5px] opacity-80 transition-opacity duration-200 group-hover:opacity-100"
+															style={{ backgroundColor: m.node.color || "#d9a441" }}
+														/>
+													))
+												)}
+											</span>
+											<span className="block mt-2 text-[13px] leading-snug text-white/65 truncate">
+												{sentence(mix.slice(0, 3).map((m) => m.node.title))}
+												{grown.length > 0 && (
+													<span className="text-white/50"> from {sentence(grown)}</span>
+												)}
+											</span>
+										</>
+									) : (
+										<span className="text-[13px] text-white/60">Not tasted yet</span>
+									)}
+								</span>
+
+								<span className="text-right">
+									{stats.count > 0 && (
+										<>
+											<span className="block text-[19px] leading-tight tabular-nums text-white">
+												{stats.count}
+											</span>
+											{stats.avgRating != null && (
+												<span className="block mt-0.5 text-[13px] text-white/60">
+													{stats.count === 1 ? "rated" : "averages"}{" "}
+													<span className="tabular-nums">{Math.round(stats.avgRating)}</span>
+												</span>
+											)}
+										</>
+									)}
+								</span>
 							</EntityLink>
-						</motion.li>
+						</li>
 					)
 				})}
 			</ul>
