@@ -794,7 +794,8 @@ for (const entry of ["contextual", "library"] as const)
 					await page.getByRole("link", { name: /^white2tea, vendor,/ }).click()
 					await expect(
 						page.locator("main").getByRole("heading", { name: "white2tea", exact: true })
-					).toBeVisible()
+						// the dev server compiles this route on its first visit
+					).toBeVisible({ timeout: 20_000 })
 					await page.getByRole("button", { name: "Edit this vendor", exact: true }).click()
 				} else {
 					await page.getByRole("link", { name: "← Working changes", exact: true }).click()
