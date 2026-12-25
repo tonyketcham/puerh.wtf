@@ -14,7 +14,8 @@ for (const height of [540, 1000]) {
 			const samples = page.evaluate(async () => {
 				const frames: number[][] = []
 				// long enough for a slow machine to load the card's fonts and show it: the 1.2 s
-				// of samples is counted from the first frame the card is visible
+				// of samples is counted from the first frame the card is visible, and goes on until
+				// there are enough of them
 				const deadline = performance.now() + 15000
 				let first = 0
 				while (performance.now() < deadline) {
@@ -32,7 +33,7 @@ for (const height of [540, 1000]) {
 						card.clientWidth,
 						card.scrollHeight,
 					])
-					if (performance.now() - first > 1200) break
+					if (performance.now() - first > 1200 && frames.length > 10) break
 				}
 				return frames
 			})

@@ -49,12 +49,20 @@ test("live input updates immediately and coalesces URL writes outside the router
 			return patched.apply(this, args)
 		}
 	})
-	await earliest(page).focus()
-	await page.keyboard.press("End")
-	await page.keyboard.press("ArrowLeft")
-	await page.keyboard.press("ArrowLeft")
+	// All in one task, so that no timer can come due in between: sent one by one, a slow machine
+	// may leave more than the write's delay between two presses, and rightly writes twice.
+	const burst = await earliest(page).evaluate(async (handle) => {
+		const values: (string | null)[] = []
+		for (const key of ["End", "ArrowLeft", "ArrowLeft"]) {
+			handle.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+			await Promise.resolve()
+			values.push(handle.getAttribute("aria-valuenow"))
+		}
+		return { values, search: location.search }
+	})
+	expect(new Set(burst.values).size).toBe(3)
+	expect(burst.search).toBe("")
 	await expect(vintageToken(page)).toBeVisible()
-	expect(years(page)).toBeNull()
 	const selected = await earliest(page).getAttribute("aria-valuenow")
 	await expect.poll(() => years(page)?.split(",")[0]).toBe(selected)
 	expect(
