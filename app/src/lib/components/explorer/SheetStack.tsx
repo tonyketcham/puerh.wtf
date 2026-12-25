@@ -103,9 +103,25 @@ export default function SheetStack({
 	const buttons = useRef<Partial<Record<ExplorerView, HTMLButtonElement | null>>>({})
 	const scrollers = useRef<Partial<Record<ExplorerView, HTMLElement | null>>>({})
 
+	// in a window too short for every spine and a list, the picked sheet comes up to the top
+	const scroll = useRef<HTMLDivElement>(null)
+	const bringUp = (v: ExplorerView) => {
+		const box = scroll.current
+		const spine = buttons.current[v]
+		if (!box || !spine || box.scrollHeight <= box.clientHeight) return
+		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+		box.scrollTo({
+			top: EXPLORER_VIEWS.indexOf(v) * spine.offsetHeight,
+			behavior: still ? "instant" : "smooth",
+		})
+	}
+
 	const router = useRouter()
 	const pick = (v: ExplorerView, onPage: boolean) => {
-		if (v !== view) return onChange(v)
+		if (v !== view) {
+			bringUp(v)
+			return onChange(v)
+		}
 		// already there: back to the top of the list
 		if (onPage) return scrollers.current[v]?.scrollTo({ top: 0, behavior: "smooth" })
 		router.push(SECTIONS[v].href)
@@ -126,138 +142,139 @@ export default function SheetStack({
 	}
 
 	return (
-		<nav
-			ref={stack}
-			aria-label="Sections"
-			className="sheets"
-			data-animate={animate || undefined}
-			style={{ "--n": EXPLORER_VIEWS.length } as CSSProperties}
-			onPointerLeave={() => setHover(null)}
-		>
-			{EXPLORER_VIEWS.map((v, i) => {
-				const { label, href, page, noun } = SECTIONS[v]
-				const isOpen = v === view
-				const down = i > open
-				// the sheets a hovered spine would carry with it lean the way they'd go
-				const lean =
-					hover === null || hover === open ? 0
-					: hover > open && i > open && i <= hover ? -4
-					: hover < open && i > hover && i <= open ? 4
-					: 0
-				// they leave one after another, the leading edge first
-				const order = open > from ? i - from - 1 : from - i
-				const rendered = v === shown || leaving.includes(v)
-				const here = section === v
-				const onPage = pathname === (href === "/" ? "/" : href.slice(0, -1))
-				return (
-					<section
-						key={v}
-						className="sheet"
-						data-sheet={v}
-						data-open={isOpen || undefined}
-						style={
-							{
-								"--i": i,
-								"--down": down ? 1 : 0,
-								"--lean": `${lean}px`,
-								"--order": Math.max(0, Math.min(order, 7)),
-							} as CSSProperties
-						}
-					>
-						<div
-							className="group/spine sheet-spine"
-							onPointerEnter={(e) => e.pointerType === "mouse" && setHover(i)}
+		<div ref={scroll} className="sheets-scroll" style={{ "--n": EXPLORER_VIEWS.length } as CSSProperties}>
+			<nav
+				ref={stack}
+				aria-label="Sections"
+				className="sheets"
+				data-animate={animate || undefined}
+				onPointerLeave={() => setHover(null)}
+			>
+				{EXPLORER_VIEWS.map((v, i) => {
+					const { label, href, page, noun } = SECTIONS[v]
+					const isOpen = v === view
+					const down = i > open
+					// the sheets a hovered spine would carry with it lean the way they'd go
+					const lean =
+						hover === null || hover === open ? 0
+						: hover > open && i > open && i <= hover ? -4
+						: hover < open && i > hover && i <= open ? 4
+						: 0
+					// they leave one after another, the leading edge first
+					const order = open > from ? i - from - 1 : from - i
+					const rendered = v === shown || leaving.includes(v)
+					const here = section === v
+					const onPage = pathname === (href === "/" ? "/" : href.slice(0, -1))
+					return (
+						<section
+							key={v}
+							className="sheet"
+							data-sheet={v}
+							data-open={isOpen || undefined}
+							style={
+								{
+									"--i": i,
+									"--down": down ? 1 : 0,
+									"--lean": `${lean}px`,
+									"--order": Math.max(0, Math.min(order, 7)),
+								} as CSSProperties
+							}
 						>
-							{here && <span aria-hidden className="sheet-here" />}
-							<h3 className="contents">
-								<button
-									ref={(el) => {
-										buttons.current[v] = el
-									}}
-									type="button"
-									id={spineId(v)}
-									aria-label={label}
-									aria-description={`${counts[v]} ${noun[counts[v] === 1 ? 0 : 1]}${
-										isOpen && !onPage ? "; press again to go to the page" : ""
-									}`}
-									aria-expanded={isOpen}
-									aria-controls={isOpen ? EXPLORER_PANEL_ID : undefined}
-									aria-current={here ? "true" : undefined}
-									// the second half of a double-click opens nothing further
-									onClick={(e) => e.detail < 2 && pick(v, onPage)}
-									onKeyDown={(e) => onKeyDown(e, i)}
-									className="absolute inset-0 flex items-center w-full pl-3.5 cursor-pointer text-left outline-none focus-visible:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.4)]"
-								>
-									<span
-										className={cn(
-											"text-[13px] leading-none transition-colors",
-											here ? "text-brand" : isOpen ? "text-white" : "text-white/75 group-hover/spine:text-white"
-										)}
+							<div
+								className="group/spine sheet-spine"
+								onPointerEnter={(e) => e.pointerType === "mouse" && setHover(i)}
+							>
+								{here && <span aria-hidden className="sheet-here" />}
+								<h3 className="contents">
+									<button
+										ref={(el) => {
+											buttons.current[v] = el
+										}}
+										type="button"
+										id={spineId(v)}
+										aria-label={label}
+										aria-description={`${counts[v]} ${noun[counts[v] === 1 ? 0 : 1]}${
+											isOpen && !onPage ? "; press again to go to the page" : ""
+										}`}
+										aria-expanded={isOpen}
+										aria-controls={isOpen ? EXPLORER_PANEL_ID : undefined}
+										aria-current={here ? "true" : undefined}
+										// the second half of a double-click opens nothing further
+										onClick={(e) => e.detail < 2 && pick(v, onPage)}
+										onKeyDown={(e) => onKeyDown(e, i)}
+										className="absolute inset-0 flex items-center w-full pl-3.5 cursor-pointer text-left outline-none focus-visible:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.4)]"
 									>
-										{label}
-									</span>
-									<span className="ml-2 text-[11px] leading-none tabular-nums text-white/50">{counts[v]}</span>
-									<span className="flex-1" />
-									<span
-										aria-hidden
-										className={cn(
-											"sheet-specimen",
-											isOpen ? "opacity-0" : "opacity-80 group-hover/spine:opacity-100"
-										)}
+										<span
+											className={cn(
+												"text-[13px] leading-none transition-colors",
+												here ? "text-brand" : isOpen ? "text-white" : "text-white/75 group-hover/spine:text-white"
+											)}
+										>
+											{label}
+										</span>
+										<span className="ml-2 text-[11px] leading-none tabular-nums text-white/50">{counts[v]}</span>
+										<span className="flex-1" />
+										<span
+											aria-hidden
+											className={cn(
+												"sheet-specimen",
+												isOpen ? "opacity-0" : "opacity-80 group-hover/spine:opacity-100"
+											)}
+										>
+											{specimen(v)}
+										</span>
+									</button>
+								</h3>
+								{isOpen && actions && <span className={cn("sheet-actions", onPage && "!right-2.5")}>{actions(v)}</span>}
+								{!onPage && (
+									<Link
+										href={href}
+										prefetch={false}
+										// closed, the spine is the one stop on the way through; its page is a press further
+										tabIndex={isOpen ? undefined : -1}
+										aria-label={`${label} ${page}`}
+										title={`Go to the ${label.toLowerCase()} ${page}`}
+										data-recording-key={`explorer-${v}-index`}
+										onClick={onNavigate}
+										className="sheet-go outline-none focus-visible:ring-1 focus-visible:ring-white/60"
 									>
-										{specimen(v)}
-									</span>
-								</button>
-							</h3>
-							{isOpen && actions && <span className={cn("sheet-actions", onPage && "!right-2.5")}>{actions(v)}</span>}
-							{!onPage && (
-								<Link
-									href={href}
-									prefetch={false}
-									// closed, the spine is the one stop on the way through; its page is a press further
-									tabIndex={isOpen ? undefined : -1}
-									aria-label={`${label} ${page}`}
-									title={`Go to the ${label.toLowerCase()} ${page}`}
-									data-recording-key={`explorer-${v}-index`}
-									onClick={onNavigate}
-									className="sheet-go outline-none focus-visible:ring-1 focus-visible:ring-white/60"
-								>
-									<ArrowRight size={12} strokeWidth={2} aria-hidden />
-								</Link>
-							)}
-						</div>
+										<ArrowRight size={12} strokeWidth={2} aria-hidden />
+									</Link>
+								)}
+							</div>
 
-						<div className="sheet-body" inert={v !== shown || undefined}>
-							<Activity mode={rendered ? "visible" : "hidden"}>
-								<SimpleBar
-									style={{ height: "100%", overflowX: "hidden" }}
-									scrollableNodeProps={{
-										ref: (el: HTMLElement | null) => {
-											scrollers.current[v] = el
-										},
-									}}
-								>
-									{/* row marks replay their entrance on each reveal (see paneReveal) */}
-									<PaneRevealContext value={reveals[v] ?? 0}>
-										{/* each list scopes its current-row highlight, so it never flies between sheets */}
-										<LayoutGroup id={`explorer-${v}`}>
-											<div
-												id={v === shown ? EXPLORER_PANEL_ID : undefined}
-												role={v === shown ? "region" : undefined}
-												aria-labelledby={v === shown ? spineId(v) : undefined}
-												data-explorer-pane={v}
-												className="px-2 pt-1.5 pb-3"
-											>
-												{children(v)}
-											</div>
-										</LayoutGroup>
-									</PaneRevealContext>
-								</SimpleBar>
-							</Activity>
-						</div>
-					</section>
-				)
-			})}
-		</nav>
+							<div className="sheet-body" inert={v !== shown || undefined}>
+								<Activity mode={rendered ? "visible" : "hidden"}>
+									<SimpleBar
+										style={{ height: "100%", overflowX: "hidden" }}
+										scrollableNodeProps={{
+											ref: (el: HTMLElement | null) => {
+												scrollers.current[v] = el
+											},
+										}}
+									>
+										{/* row marks replay their entrance on each reveal (see paneReveal) */}
+										<PaneRevealContext value={reveals[v] ?? 0}>
+											{/* each list scopes its current-row highlight, so it never flies between sheets */}
+											<LayoutGroup id={`explorer-${v}`}>
+												<div
+													id={v === shown ? EXPLORER_PANEL_ID : undefined}
+													role={v === shown ? "region" : undefined}
+													aria-labelledby={v === shown ? spineId(v) : undefined}
+													data-explorer-pane={v}
+													className="px-2 pt-1.5 pb-3"
+												>
+													{children(v)}
+												</div>
+											</LayoutGroup>
+										</PaneRevealContext>
+									</SimpleBar>
+								</Activity>
+							</div>
+						</section>
+					)
+				})}
+			</nav>
+		</div>
 	)
 }

@@ -4,12 +4,22 @@
  * one rests at the top; the rest are dropped by exactly the open list's height. So a switch is
  * one translate per sheet, sized by the container, with nothing measured in JS.
  */
-.sheets {
+.sheets-scroll {
 	--spine: 30px;
-	--spine-face: #1b181b;
-	position: relative;
+	/* the least an open list gets: where the spines leave less (a phone on its side), the whole
+	   stack scrolls instead */
+	--list-min: 160px;
 	flex: 1 1 0;
 	min-height: 0;
+	display: grid;
+	grid-template-rows: minmax(calc(var(--n) * var(--spine) + var(--list-min)), 1fr);
+	overflow: hidden auto;
+	overscroll-behavior: contain;
+	scrollbar-width: none;
+}
+.sheets {
+	--spine-face: #1b181b;
+	position: relative;
 	container-type: size;
 	overflow: clip;
 	border-top: 1px solid rgb(0 0 0 / 0.55);
@@ -17,12 +27,12 @@
 
 /* short windows give the room to the list; fingers get a taller spine */
 @media (height < 780px) {
-	.sheets {
+	.sheets-scroll {
 		--spine: 24px;
 	}
 }
 @media (pointer: coarse) {
-	.sheets {
+	.sheets-scroll {
 		--spine: 40px;
 	}
 }

@@ -15,7 +15,9 @@ async function tops(page: Page) {
 			.querySelector(".sheets")!
 			.getAnimations({ subtree: true })
 			.some((a) => a instanceof CSSTransition && a.transitionProperty === "translate")
-		return !moving
+		// a press lights its spine at once; the sheets leave a few frames later, with the list
+		const arrived = document.querySelector(".sheet[data-open] .sheet-body:not([inert])")
+		return arrived && !moving
 	})
 	return Promise.all(NAMES.map(async (n) => (await spine(page, n).boundingBox())!))
 }
@@ -86,4 +88,23 @@ test("arrows walk the spines and Enter opens one", async ({ page }) => {
 	await page.keyboard.press("Enter")
 	await expect(spine(page, "Origins")).toHaveAttribute("aria-expanded", "true")
 	await expect(spine(page, "Origins")).toBeFocused()
+})
+
+test.describe("on a phone held sideways", () => {
+	test.use({ viewport: { width: 734, height: 343 }, hasTouch: true, isMobile: true })
+
+	test("spines never overlap, and the open list has room and comes into view", async ({ page }) => {
+		await page.goto("/")
+		await page.locator("[data-explorer-toggle]").tap()
+		for (const open of ["Vendors", "Liquor", "Origins"]) {
+			await spine(page, open).tap()
+			await expect(spine(page, open)).toHaveAttribute("aria-expanded", "true")
+			const boxes = await tops(page)
+			for (let i = 1; i < boxes.length; i++)
+				expect(boxes[i].y - (boxes[i - 1].y + boxes[i - 1].height)).toBeGreaterThan(-1)
+			const list = page.locator(".sheet[data-open] .sheet-body")
+			await expect(list).toBeInViewport({ ratio: 0.95 })
+			expect((await list.boundingBox())!.height).toBeGreaterThanOrEqual(159)
+		}
+	})
 })
